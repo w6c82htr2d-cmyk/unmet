@@ -77,9 +77,11 @@ const STATES = [
   ['event modal', 'calendar&view=day', async (p) => { await p.locator('.grid-block.event').first().click(); }],
   ['import preview', 'settings', async (p) => { await p.setInputFiles('#importFile', { name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({ unmet_goals: [] })) }); }],
   ['onboarding', '', async (p) => { await p.evaluate(() => { localStorage.removeItem('unmet_profile'); location.replace('/index.html'); }); await p.waitForTimeout(400); }],
-  ['onboarding routine', '', async (p) => { await p.evaluate(() => { localStorage.removeItem('unmet_profile'); localStorage.removeItem('unmet_events'); localStorage.removeItem('unmet_habits'); location.replace('/index.html'); }); await p.waitForTimeout(400); await p.fill('#nameInput', 'A'); await p.click('#nextBtn'); await p.click('#nextBtn'); await p.click('#nextBtn'); await p.click('.ob-kind[data-kind="work"]'); }],
-  ['onboarding habit', '', async (p) => { await p.evaluate(() => { localStorage.removeItem('unmet_profile'); localStorage.removeItem('unmet_events'); localStorage.removeItem('unmet_habits'); location.replace('/index.html'); }); await p.waitForTimeout(400); await p.fill('#nameInput', 'A'); await p.click('#nextBtn'); await p.click('#nextBtn'); await p.click('#nextBtn'); await p.click('.ob-kind[data-kind="work"]'); await p.click('#saveRoutineBtn'); await p.click('.ob-idea >> nth=0'); }],
-  ['onboarding done', '', async (p) => { await p.evaluate(() => { localStorage.removeItem('unmet_profile'); localStorage.removeItem('unmet_events'); localStorage.removeItem('unmet_habits'); location.replace('/index.html'); }); await p.waitForTimeout(400); await p.fill('#nameInput', 'A'); await p.click('#nextBtn'); await p.click('#nextBtn'); await p.click('#nextBtn'); await p.click('.ob-kind[data-kind="work"]'); await p.click('#saveRoutineBtn'); await p.click('.ob-idea >> nth=0'); await p.click('#saveHabitBtn'); }],
+  ['onboarding error and privacy', '', async (p) => { await p.evaluate(() => { localStorage.removeItem('unmet_profile'); location.replace('/index.html'); }); await p.waitForTimeout(400); await p.click('#startBtn'); await p.click('.onboard-privacy summary'); }],
+  ['new person home', '&empty=1', async () => {}],
+  ['new person calendar', 'calendar&empty=1', async () => {}],
+  ...['today', 'consistency', 'momentum'].map((k) => [`circle ${k} open`, '', async (p) => { await p.click(`.circle.${k}`); }]),
+  ['priority ticked', '&empty=1', async (p) => { await p.fill('#planInput', 'Report'); await p.click('.plan-add'); await p.click('.priority-check'); await p.waitForTimeout(500); }],
   ['pattern confirm', '', async (p) => { await p.evaluate(() => { const d = (o) => { const x = new Date(); x.setDate(x.getDate() + o); return x.toISOString().slice(0, 10); }; const s = {}; for (let i = 1; i <= 40; i++) { const day = d(-i); if (new Date(day + 'T12:00:00').getDay() !== 1) s[day] = true; } localStorage.setItem('unmet_habits', JSON.stringify([{ id: 'x', name: 'Stretch', scheduleType: 'independent', time: '07:00', duration: 15, createdAt: d(-45), history: s }])); location.hash = '#/insight'; }); await p.waitForTimeout(300); await p.click('.pat-action'); }],
   ['recap card', '', async () => {}],
   ...[0, 1, 2, 3, 4, 5].map((i) => [`recap slide ${i + 1}`, 'week', async (p) => { await p.click(`.recap-dot >> nth=${i}`); }]),
@@ -88,17 +90,19 @@ const STATES = [
   ['splitter convert', 'tasks', async (p) => { await p.locator('.convert-trigger').first().click(); }],
   ['undo toast', '', async (p) => { await p.locator('.habit-edit-trigger').first().click(); await p.click('#deleteHabitBtn'); }],
 ];
-for (const theme of ['dark', 'light']) {
-  for (const [name, route, act] of STATES) {
+const jobs = ['dark', 'light'].flatMap((theme) => STATES.map((s) => [theme, ...s]));
+// Five pages at a time, so the whole run stays under a minute or two.
+await Promise.all(Array.from({ length: 5 }, async () => {
+  while (jobs.length) {
+    const [theme, name, route, act] = jobs.shift();
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     const p = await ctx.newPage();
     await p.goto(`http://localhost:${PORT}/seed.html?r=${route}&theme=${theme}`, { waitUntil: 'networkidle' });
     await p.waitForTimeout(250);
-    await act(p); await p.waitForTimeout(250);
-    await audit(p, `${name} ${theme}`);
+    try { await act(p); await p.waitForTimeout(250); await audit(p, `${name} ${theme}`); } catch (e) { console.log(`FAILED STATE ${name} ${theme}: ${e.message.split('\n')[0]}`); process.exitCode = 1; }
     await ctx.close();
   }
-}
+}));
 console.log('TOTAL (instances across screens):', JSON.stringify(totals));
 const limit = Number(process.env.LIMIT || 12);
 for (const k of Object.keys(samples)) {

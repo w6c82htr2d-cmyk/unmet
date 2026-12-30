@@ -14,20 +14,20 @@ await p.waitForTimeout(400);
 const habits = () => p.evaluate(() => JSON.parse(localStorage.getItem('unmet_habits')));
 const today = '2026-10-27';
 
-// Layout order: greeting → day picker → today's habits → this week
-const order = await p.evaluate(() => ['.home-greeting', '.week-strip', '#todayHeading', '.week-card'].map((s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1));
-check('Home order: greeting, day picker, today\'s habits, then this week', order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
-check('Only one weekly progress card (old rings and charts removed)', (await p.locator('.week-card').count()) === 1 && (await p.locator('.metric-row-2, .progress-ring').count()) === 0);
+// Layout order: greeting → three circles → your day (day picker, list) → add buttons
+const order = await p.evaluate(() => ['.home-greeting', '.circles', '#todayHeading', '.week-strip', '#habitList', '.add-row'].map((s) => document.querySelector(s)?.getBoundingClientRect().top ?? -1));
+check('Home order: greeting, circles, your day, add buttons', order.every((v, i) => v >= 0 && (i === 0 || v > order[i - 1])), order.join(','));
+check('Exactly three circles', (await p.locator('.circle').count()) === 3);
 check('No emoji in the dashboard', !/🔥/.test(await p.locator('#page-root').textContent()));
-const rows = await p.locator('.habit-row').count();
-check('Each habit shows a 7-day history', (await p.locator('.habit-days').count()) === rows && (await p.locator('.habit-days .hd').count()) === rows * 7);
+const todayText = () => p.locator('.circle.today').getAttribute('aria-label');
+const todayBefore = await todayText();
 
 // Complete with checkmark + undo
 const id = await p.$eval('.habit-check:not(.done)', (b) => b.dataset.id);
 await p.click(`.habit-check[data-id="${id}"]`); await p.waitForTimeout(200);
 check('Tapping the checkbox completes the habit right away', await p.$eval(`.habit-check[data-id="${id}"]`, (b) => b.classList.contains('done') && b.getAttribute('aria-pressed') === 'true') && (await habits()).find((h) => h.id === id).history[today] === true);
 check('Undo is offered after completing', (await p.locator('.undo-toast').textContent()).includes('Done:'));
-check('Progress updates immediately', /of|All done/.test(await p.locator('.today-count').textContent()));
+check('The Today circle updates immediately', (await todayText()) !== todayBefore, `${todayBefore} → ${await todayText()}`);
 await p.click('.undo-toast-btn'); await p.waitForTimeout(200);
 check('Undo reverts the completion', !(await habits()).find((h) => h.id === id).history[today] && !(await p.$eval(`.habit-check[data-id="${id}"]`, (b) => b.classList.contains('done'))));
 
@@ -76,12 +76,13 @@ await p.click('#addForm button[type=submit]'); await p.waitForTimeout(250);
 h = (await habits()).find((x) => x.name === 'TEST Before class');
 check('Saved: stacked before Classes (all 3 days), 15 min gap', h && h.scheduleType === 'stacked' && h.stackPosition === 'before' && h.offsetMinutes === 15 && h.stackEventIds.length === 3);
 const rowText = await p.locator('.habit-row', { hasText: 'TEST Before class' }).textContent();
-check('Row shows "07:25–07:45 · Before Classes"', rowText.includes('07:25–07:45') && rowText.includes('Before Classes'));
+check('Row shows "07:25–07:45 · Before Classes"', rowText.includes('07:25–07:45') && rowText.includes('Before Classes'), rowText);
 
 // Edit keeps history; delete with undo
 const before = (await habits()).find((x) => x.id === 'h1');
 await p.click('.habit-edit-trigger[data-id="h1"]'); await p.waitForTimeout(200);
 check('Tapping a habit opens it for editing with its current settings', (await p.inputValue('#editName')) === before.name && (await p.getAttribute('[data-when="routine"]', 'aria-checked')) === 'true');
+check('The edit form shows the last 7 days', (await p.locator('#editForm .habit-days .hd').count()) === 7);
 await p.click('#editForm [data-duration="45"]'); await p.click('#editForm [data-gap="30"]');
 await p.click('#editForm button[type=submit]'); await p.waitForTimeout(250);
 const after = (await habits()).find((x) => x.id === 'h1');

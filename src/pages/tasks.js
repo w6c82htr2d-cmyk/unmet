@@ -191,6 +191,8 @@ function recommendedSubtaskId(goal) {
 function goalCard(goal) {
   const stalled = findStalledSubtask(goal);
   const recommendedId = recommendedSubtaskId(goal);
+  const counts = { doNow: 0, schedule: 0, quickWin: 0, dropLater: 0 };
+  goal.subtasks.forEach((s) => { counts[quadrant(s.importance, s.urgency)] += 1; });
   const note = notice && notice.goalId === goal.id ? notice.kind : null;
 
   return `
@@ -214,6 +216,14 @@ function goalCard(goal) {
       </div>
 
       ${goal.subtasks.length ? `<p class="goal-count">${t('progressCount', { done: goal.subtasks.filter((s) => s.done).length, total: goal.subtasks.length })}</p>` : ''}
+      ${goal.subtasks.length ? `
+        <details class="matrix">
+          <summary>${t('matrixTitle')}</summary>
+          <div class="matrix-mini">
+            <div class="mrow"><div class="mcell lo">${t('schedule')} (${counts.schedule})</div><div class="mcell hi">${t('doNow')} (${counts.doNow})</div></div>
+            <div class="mrow"><div class="mcell lo">${t('dropLater')} (${counts.dropLater})</div><div class="mcell lo">${t('quickWin')} (${counts.quickWin})</div></div>
+          </div>
+        </details>` : ''}
     </section>
   `;
 }

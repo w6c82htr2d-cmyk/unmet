@@ -1,6 +1,7 @@
 import { t, getLang } from '../i18n.js';
 import { icon } from '../icons.js';
 import { getGoals, addGoal, removeGoal, restoreGoal, toggleSubtask, updateSubtask } from '../db.js';
+import { checkSvg } from '../lib/dayRows.js';
 import { showUndoToast } from '../lib/undoToast.js';
 import { splitGoal, quadrant, findStalledSubtask } from '../lib/taskSplitter.js';
 import { splitWithAI, CHALLENGES, getSplitPrefs, saveSplitPrefs } from '../lib/aiSplit.js';
@@ -214,19 +215,15 @@ function goalCard(goal) {
         ${goal.subtasks.map((s) => subtaskRow(goal.id, s, s.id === recommendedId)).join('')}
       </div>
 
-      <div>
-        <div class="label-sm" style="margin-bottom:6px;">${t('matrixTitle')}</div>
-        <div class="matrix-mini">
-          <div class="mrow">
-            <div class="mcell lo">${t('schedule')} (${counts.schedule})</div>
-            <div class="mcell hi">${t('doNow')} (${counts.doNow})</div>
+      ${goal.subtasks.length ? `<p class="goal-count">${t('progressCount', { done: goal.subtasks.filter((s) => s.done).length, total: goal.subtasks.length })}</p>` : ''}
+      ${goal.subtasks.length ? `
+        <details class="matrix">
+          <summary>${t('matrixTitle')}</summary>
+          <div class="matrix-mini">
+            <div class="mrow"><div class="mcell lo">${t('schedule')} (${counts.schedule})</div><div class="mcell hi">${t('doNow')} (${counts.doNow})</div></div>
+            <div class="mrow"><div class="mcell lo">${t('dropLater')} (${counts.dropLater})</div><div class="mcell lo">${t('quickWin')} (${counts.quickWin})</div></div>
           </div>
-          <div class="mrow">
-            <div class="mcell lo">${t('dropLater')} (${counts.dropLater})</div>
-            <div class="mcell lo">${t('quickWin')} (${counts.quickWin})</div>
-          </div>
-        </div>
-      </div>
+        </details>` : ''}
     </section>
   `;
 }
@@ -237,11 +234,11 @@ function subtaskRow(goalId, s, isRecommended) {
   const converted = s.convertedTo;
   return `
     <div class="col" style="gap:0;">
-      <div class="task-row card ${isRecommended && !s.done ? 'recommended' : ''}" style="padding:8px 10px; ${s.done ? 'opacity:.6;' : ''}">
-        <button class="task-dot ${s.importance === 'hi' ? 'hi' : 'lo'} subtask-toggle" data-goal="${goalId}" data-sub="${s.id}" aria-pressed="${s.done ? 'true' : 'false'}" aria-label="${s.done ? t('markUndone') : t('markDone')}: ${escapeAttr(s.text)}" style="border:none; cursor:pointer;"></button>
-        <div class="grow step-text">
-          ${isRecommended && !s.done ? `<div class="label-sm" style="color:var(--accent); margin-bottom:2px;">${t('nextUpBadge')}</div>` : ''}
-          <span class="step-label" style="${s.done ? 'text-decoration:line-through;' : ''}">${escapeHtml(s.text)}</span>
+      <div class="step-row ${isRecommended && !s.done ? 'recommended' : ''} ${s.done ? 'done' : ''}">
+        <button class="step-check subtask-toggle" data-goal="${goalId}" data-sub="${s.id}" aria-pressed="${s.done ? 'true' : 'false'}" aria-label="${s.done ? t('markUndone') : t('markDone')}: ${escapeAttr(s.text)}"><span class="day-check">${checkSvg}</span></button>
+        <div class="step-text">
+          ${isRecommended && !s.done ? `<span class="step-next">${t('nextUpBadge')}</span>` : ''}
+          <span class="step-label">${escapeHtml(s.text)}</span>
           <span class="step-meta">${s.minutes ? `${t('minutesShort', { n: s.minutes })} · ` : ''}${t(quadrant(s.importance, s.urgency))}${converted ? ` · ${t(`splitConverted_${converted}`)}` : ''}</span>
         </div>
         ${!s.done ? `<button class="icon-btn convert-trigger" data-goal="${goalId}" data-sub="${s.id}" aria-expanded="${isOpen}" aria-label="${escapeAttr(t('splitUseStep', { step: s.text }))}">${icon.plus}</button>` : ''}

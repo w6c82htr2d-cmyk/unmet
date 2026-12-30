@@ -17,6 +17,9 @@ import { renderInsight } from './pages/insight.js';
 import { renderWeek } from './pages/week.js';
 import { renderSettings } from './pages/settings.js';
 import { renderHelp } from './pages/help.js';
+import { renderFriends } from './pages/friends.js';
+import { ft } from './friendsTranslations.js';
+import { friendsPreview } from './lib/features.js';
 import { endTour } from './lib/tour.js';
 import { stopActiveDictation } from './lib/speechToText.js';
 import { dismissUndoToast } from './lib/undoToast.js';
@@ -71,6 +74,7 @@ function renderShell() {
   registerRoute('/week', renderWeek);
   registerRoute('/settings', renderSettings);
   registerRoute('/account', renderAccountRoute);
+  if (friendsPreview) registerRoute('/friends', renderFriends);
   setNotFound(renderHome);
 
   onRouteChange((path) => {
@@ -140,10 +144,12 @@ function watchForNewDay() {
 
 function renderBottomNav() {
   const nav = document.getElementById('bottomNav');
-  nav.innerHTML = NAV_ITEMS.map((item) => `
+  const items = NAV_ITEMS.map((item) => ({ ...item, text: t(item.label) }));
+  if (friendsPreview) items.splice(2, 0, { path: '/friends', icon: 'friends', text: ft('title') });
+  nav.innerHTML = items.map((item) => `
     <button class="nav-item" data-path="${item.path}">
       ${icon[item.icon]}
-      <span>${t(item.label)}</span>
+      <span>${item.text}</span>
     </button>
   `).join('');
   nav.querySelectorAll('.nav-item').forEach((btn) => {

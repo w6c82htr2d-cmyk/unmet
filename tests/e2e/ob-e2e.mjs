@@ -1,5 +1,5 @@
-// Phase 4: onboarding — routine first (school/university/work recommended, optional), then one
-// small habit stacked on it, summary of what was set up, no duplicate saves on Back.
+// First visit: one screen, then Home with three circles. Habits are optional. Also covers what the
+// circles count, the shared day list, and that journals and Home never disagree.
 import { createRequire } from 'module';
 const require = createRequire('/opt/node-tools/node_modules/dummy.js');
 const { chromium } = require('playwright');
@@ -12,119 +12,114 @@ async function fresh(lang = 'en', setup) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, timezoneId: 'Asia/Riyadh' });
   const p = await ctx.newPage();
   p.on('pageerror', (e) => errors.push(e.message));
-  await p.clock.setFixedTime(new Date('2026-10-27T18:00:00+03:00')); // Tuesday evening
+  await p.clock.setFixedTime(new Date(`${today}T18:00:00+03:00`));
   await p.goto('http://localhost:8090/favicon.svg');
-  await p.evaluate(({ lang, setup }) => { localStorage.clear(); localStorage.setItem('unmet_lang', lang); if (setup) Object.entries(setup).forEach(([k, v]) => localStorage.setItem(k, v)); }, { lang, setup });
+  await p.evaluate(({ lang, setup }) => { localStorage.clear(); localStorage.setItem('unmet_lang', lang); if (setup) Object.entries(setup).forEach(([k, v]) => localStorage.setItem(k, JSON.stringify(v))); }, { lang, setup });
   await p.goto('http://localhost:8090/index.html', { waitUntil: 'networkidle' });
-  await p.waitForTimeout(300);
+  await p.waitForTimeout(200);
   return { ctx, p };
 }
 const read = (p, k) => p.evaluate((k) => JSON.parse(localStorage.getItem(k)), k);
-const next = async (p) => { await p.click('#nextBtn'); await p.waitForTimeout(150); };
+const go = async (p, path) => { await p.evaluate((h) => { location.hash = h; }, `#${path}`); await p.waitForTimeout(150); };
+const label = (p, k) => p.locator(`.circle.${k}`).getAttribute('aria-label');
+const profile = { firstName: 'Old', goalTracks: ['gpa'], onboarded: true };
 
-// ---- Full path: University → Review notes after Classes ----
+// ---- New person ----
 {
   const { ctx, p } = await fresh();
-  await p.fill('#nameInput', 'Sam'); await next(p);
-  await p.click('#obBack'); await p.waitForTimeout(120);
-  check('Back keeps what was typed', (await p.inputValue('#nameInput')) === 'Sam');
-  await next(p); await next(p);
-  await p.click('.goal-track-card[data-id="gpa"]'); await next(p);
-  const kinds = await p.$$eval('.ob-kind', (b) => b.map((x) => x.textContent.trim()));
-  check('Routine step recommends School, University, Work first', kinds.slice(0, 3).join() === 'School,University,Work', kinds.join(','));
-  check('Routine step is optional', (await p.locator('#skipBtn').textContent()).includes('skip'));
-  await p.click('.ob-kind[data-kind="university"]'); await p.waitForTimeout(150);
-  check('University prefills Classes, Mon–Fri, 09:00–12:00', (await p.inputValue('#obRoutineName')) === 'Classes' && (await p.$$eval('.ob-day[aria-pressed="true"]', (b) => b.map((x) => x.dataset.day).join())) === '1,2,3,4,5' && (await p.inputValue('#obStart')) === '09:00' && (await p.inputValue('#obEnd')) === '12:00');
-  await p.fill('#obEnd', '08:00');
-  await p.click('#saveRoutineBtn'); await p.waitForTimeout(150);
-  check('Invalid times are explained, nothing saved', (await p.locator('.form-error').textContent()).includes('after the start') && !(await read(p, 'unmet_events')));
-  await p.fill('#obEnd', '11:00');
-  check('Duration shown while editing', (await p.locator('.dur-note').textContent()).includes('2 h'));
-  await p.click('.ob-day[data-day="5"]'); await p.waitForTimeout(100);
-  check('Edited values survive a day change', (await p.inputValue('#obEnd')) === '11:00');
-  await p.click('#saveRoutineBtn'); await p.waitForTimeout(200);
-  const ev = await read(p, 'unmet_events');
-  check('Routine really saved: Mon–Thu 09:00–11:00, one series, from today', ev.length === 4 && new Set(ev.map((e) => e.seriesId)).size === 1 && ev.map((e) => e.dayOfWeek).join() === '1,2,3,4' && ev.every((e) => e.type === 'weekly' && e.start === '09:00' && e.end === '11:00' && e.startDate === today));
+  await p.click('#startBtn');
+  check('An empty name is explained and nothing is saved', (await p.locator('#nameError').isVisible()) && !(await read(p, 'unmet_profile')));
+  await p.fill('#nameInput', 'Sam'); await p.click('#langToggle [data-val="ar"]');
+  check('Switching language keeps the name', (await p.inputValue('#nameInput')) === 'Sam' && (await p.evaluate(() => document.documentElement.dir)) === 'rtl');
+  await p.click('#langToggle [data-val="en"]'); await p.click('#startBtn'); await p.waitForTimeout(250);
+  check('One tap after the name: three circles on Home', (await p.locator('.circle').count()) === 3);
+  check('Nothing covers the first screen', (await p.locator('.tour-overlay').count()) === 0);
+  check('Profile saved in the same shape as before', JSON.stringify(await read(p, 'unmet_profile')) === JSON.stringify({ firstName: 'Sam', goalTracks: [], onboarded: true }));
+  check('No invented scores', (await p.locator('.circle.waiting').count()) === 3 && !/%/.test(await p.locator('.circles').textContent()));
+  check('Says how long until the others start', (await label(p, 'consistency')).includes('3 days to go') && (await label(p, 'momentum')).includes('7 days to go'));
+  check('No habit form or habit nudge', (await p.locator('.habit-form, .guidance-card').count()) === 0 && !(await read(p, 'unmet_habits')));
 
-  // Habit step follows straight on
-  check('Next step is a habit around the routine', (await p.locator('h2').textContent()).includes('around Classes'));
-  check('Focus moves to the new step heading', (await p.evaluate(() => document.activeElement?.tagName)) === 'H2');
-  const ideas = await p.$$eval('.ob-idea', (b) => b.map((x) => x.textContent.trim()));
-  check('Ideas fit university + grades', ideas[0] === "Review today's notes" && ideas.includes('Write my own'), ideas.join(' | '));
-  await p.click('.ob-idea >> nth=0'); await p.waitForTimeout(150);
-  check('Idea fills the name and a sensible length', (await p.inputValue('#obHabitName')) === "Review today's notes" && (await p.getAttribute('[data-dur="15"]', 'aria-checked')) === 'true');
-  check('Preview shows the next real slot (tomorrow, not earlier today)', (await p.locator('.ob-preview').textContent()).includes('Wednesday') && (await p.locator('.ob-preview').textContent()).includes('11:00–11:15'), await p.locator('.ob-preview').textContent());
-  await p.click('[data-pos="before"]'); await p.waitForTimeout(100);
-  check('Before/after updates the preview', (await p.locator('.ob-preview').textContent()).includes('08:45–09:00'));
-  await p.click('[data-pos="after"]'); await p.waitForTimeout(100);
-  await p.click('#saveHabitBtn'); await p.waitForTimeout(200);
-  const hb = await read(p, 'unmet_habits');
-  check('Habit saved stacked after all 4 routine days', hb.length === 1 && hb[0].scheduleType === 'stacked' && hb[0].stackEventIds.length === 4 && !hb[0].stackPosition && hb[0].duration === 15);
-  const summary = (await p.locator('.ob-summary').textContent()).replace(/\s+/g, ' ');
-  check('Done screen lists what was set up', summary.includes('Classes') && summary.includes('Mon, Tue, Wed, Thu') && summary.includes("Review today's notes") && summary.includes('After Classes'), summary);
-  await p.click('#obBack').catch(() => {});
-  check('Done screen has no Back (setup is complete)', (await p.locator('#obBack').count()) === 0);
-  await p.click('#finishBtn'); await p.waitForTimeout(400);
-  check('Lands on Home with the habit listed', (await p.locator('.habit-row', { hasText: "Review today's notes" }).count()) === 1 && (await read(p, 'unmet_profile')).onboarded === true);
-  check('Profile keeps name and goals', JSON.stringify(await read(p, 'unmet_profile')) === JSON.stringify({ firstName: 'Sam', goalTracks: ['gpa'], onboarded: true }));
+  for (const x of ['Report', '<b>Walk</b>', 'Call']) { await p.fill('#planInput', x); await p.keyboard.press('Enter'); await p.waitForTimeout(80); }
+  check('Up to three priorities, then the input goes away', (await p.locator('.priority-check').count()) === 3 && (await p.locator('#planForm').count()) === 0);
+  check('Text is shown as typed, never as HTML', (await p.locator('.priority-check b').count()) === 0 && (await p.locator('#habitList').textContent()).includes('<b>Walk</b>'));
+  check('Today starts at 0% once there is a plan', (await label(p, 'today')).includes('0%, 0 of 3'), await label(p, 'today'));
+  await p.click('.priority-check >> nth=0'); await p.waitForTimeout(100);
+  check('Ticking fills Today', (await label(p, 'today')).includes('33%, 1 of 3'), await label(p, 'today'));
+  await p.click('.circle.today'); await p.waitForTimeout(80);
+  check('Tapping a circle explains it', (await p.locator('.circle-detail').textContent()).includes('Priorities') && (await p.getAttribute('.circle.today', 'aria-expanded')) === 'true');
+  await p.click('.circle.today');
+
+  await go(p, '/journal/evening');
+  check('Evening reflection already knows what was ticked', (await p.$$eval('.completion-toggle', (b) => b.map((x) => x.getAttribute('aria-pressed')).join())) === 'true,false,false');
+  await p.click('.completion-toggle >> nth=1'); await p.click('#saveBtn'); await p.waitForTimeout(150);
+  check('Ticks made in the evening show on Home', (await label(p, 'today')).includes('67%'), await label(p, 'today'));
+  await p.click('.priority-check >> nth=1'); await p.waitForTimeout(80);
+  check('Unticking on Home updates the saved reflection', (await read(p, 'unmet_evening'))[today].completion.join() === 'true,false,false');
+  await go(p, '/journal/morning');
+  await p.fill('.priority-text >> nth=2', 'Something new'); await p.click('#saveBtn'); await p.waitForTimeout(150);
+  check('Editing the morning keeps ticks on unchanged priorities', (await read(p, 'unmet_morning'))[today].priorities.map((x) => x.done).join() === 'true,false,false');
+  await go(p, '/calendar');
+  check('Calendar overview lists the same priorities', (await p.locator('.anytime .priority-check').count()) === 3);
+  await p.click('.anytime .priority-check >> nth=2'); await go(p, '/');
+  check('Ticking there counts too', (await label(p, 'today')).includes('67%'));
   await ctx.close();
 }
 
-// ---- Back after saving never saves twice ----
+// ---- Drafts are never lost ----
 {
-  const { ctx, p } = await fresh();
-  await p.fill('#nameInput', 'Kim'); await next(p); await next(p); await next(p);
-  await p.click('.ob-kind[data-kind="work"]'); await p.waitForTimeout(100);
-  await p.click('#saveRoutineBtn'); await p.waitForTimeout(200);
-  await p.click('#obBack'); await p.waitForTimeout(150);
-  check('Back to routine step shows it as saved, no second form', (await p.locator('.ob-saved').textContent()).includes('Work') && (await p.locator('#saveRoutineBtn').count()) === 0);
-  await next(p);
-  await p.click('.ob-idea >> nth=0'); await p.click('#saveHabitBtn'); await p.waitForTimeout(200);
-  await p.click('#obBack').catch(() => {});
-  await p.goto('about:blank'); // leave mid-way
-  await p.goto('http://localhost:8090/index.html', { waitUntil: 'networkidle' }); await p.waitForTimeout(300);
-  await p.fill('#nameInput', 'Kim'); await next(p); await next(p); await next(p);
-  check('Restarted onboarding sees existing routines instead of adding duplicates', (await p.locator('.ob-saved').textContent()).includes('already have') && (await p.locator('.ob-kind').count()) === 0);
-  check('Still exactly one routine and one habit', (await read(p, 'unmet_events')).length === 5 && (await read(p, 'unmet_habits')).length === 1);
+  const { ctx, p } = await fresh('en', { unmet_profile: profile });
+  await go(p, '/journal/morning'); await p.fill('.priority-text >> nth=0', 'Half written'); await go(p, '/');
+  await p.fill('#planInput', 'From home'); await p.keyboard.press('Enter'); await p.waitForTimeout(80);
+  await go(p, '/journal/morning');
+  check('A morning draft and a priority from Home are both there', (await p.$$eval('.priority-text', (i) => i.map((x) => x.value).join('|'))) === 'Half written|From home|');
+  await go(p, '/journal/evening');
+  check('Evening works without finishing the morning', (await p.locator('#obstacleInput').count()) === 1);
   await ctx.close();
 }
 
-// ---- No fixed schedule: own habit at a time ----
+// ---- Optional extras from Home ----
 {
-  const { ctx, p } = await fresh();
-  await p.fill('#nameInput', 'Lee'); await next(p); await next(p); await next(p);
-  await p.click('#skipBtn'); await p.waitForTimeout(150);
-  check('Skipping the routine still offers a first habit', (await p.locator('h2').textContent()).includes('Pick one small habit') && !(await read(p, 'unmet_events')));
-  await p.click('.ob-idea[data-idea="own"]'); await p.waitForTimeout(150);
-  check('"Write my own" focuses an empty name', (await p.inputValue('#obHabitName')) === '' && (await p.evaluate(() => document.activeElement?.id)) === 'obHabitName');
-  await p.click('#saveHabitBtn'); await p.waitForTimeout(150);
-  check('Empty name explained', (await p.locator('.form-error').textContent()).includes('name'));
-  await p.fill('#obHabitName', 'Journal one line'); await p.fill('#obHabitTime', '07:30'); await p.waitForTimeout(100);
-  check('Time preview updates', (await p.locator('.ob-preview').textContent()).includes('07:30–07:40'));
-  await p.click('#saveHabitBtn'); await p.waitForTimeout(200);
-  const hb = await read(p, 'unmet_habits');
-  check('Independent daily habit saved at 07:30', hb.length === 1 && hb[0].scheduleType === 'independent' && hb[0].time === '07:30' && !hb[0].days);
+  const { ctx, p } = await fresh('en', { unmet_profile: profile });
+  await p.click('#addHabitToggle'); await p.waitForTimeout(100);
+  await p.click('.habit-idea >> nth=0');
+  check('A habit idea fills the name and length', (await p.inputValue('#addName')) === 'Walk for 10 minutes' && (await p.getAttribute('[data-duration="10"]', 'aria-pressed')) === 'true');
+  await p.click('#cancelAddBtn'); await p.waitForTimeout(80);
+  check('Cancel closes the form without saving', (await p.locator('#addForm').count()) === 0 && !(await read(p, 'unmet_habits')));
+  await p.click('.day-pill[data-date="2026-10-29"]'); await p.click('#addEventChip'); await p.waitForTimeout(250);
+  check('Event opens the calendar form on the chosen day', (await p.locator('#eventForm').count()) === 1 && (await p.inputValue('#eventForm input[type=date]')) === '2026-10-29');
   await ctx.close();
 }
 
-// ---- Skip everything ----
+// ---- Someone who already uses Unmet ----
 {
-  const { ctx, p } = await fresh();
-  await p.fill('#nameInput', 'Ray'); await next(p); await next(p); await next(p);
-  await p.click('#skipBtn'); await p.waitForTimeout(120); await p.click('#skipBtn'); await p.waitForTimeout(120);
-  check('Skipping both is fine; done screen says what to do next', (await p.locator('.ob-summary').count()) === 0 && (await p.locator('.screen-subtitle').textContent()).includes('whenever'));
-  await p.click('#finishBtn'); await p.waitForTimeout(300);
-  check('Home shows the first-habit empty state', (await p.locator('#emptyAddBtn').count()) === 1);
+  const history = Object.fromEntries(Array.from({ length: 20 }, (_, i) => [new Date(Date.UTC(2026, 9, 26 - i)).toISOString().slice(0, 10), true]));
+  const data = {
+    unmet_profile: profile,
+    unmet_habits: [{ id: 'h', name: 'Read', scheduleType: 'independent', history, createdAt: '2026-10-07', duration: 20, time: '' }],
+    unmet_goals: [{ id: 'g', text: 'Midterm', subtasks: [{ id: 'st0', text: 'Practice', importance: 'hi', urgency: 'hi', done: false, lastTouched: '2026-10-20T10:00:00Z' }] }],
+  };
+  const { ctx, p } = await fresh('en', data);
+  check('No onboarding for existing people; data untouched', (await p.locator('.circle').count()) === 3 && JSON.stringify(await read(p, 'unmet_habits')) === JSON.stringify(data.unmet_habits) && JSON.stringify(await read(p, 'unmet_goals')) === JSON.stringify(data.unmet_goals));
+  check('Existing history fills Consistency and Momentum', (await label(p, 'consistency')).includes('100%') && (await label(p, 'momentum')).includes('100%'));
+  await p.click('.goal-step'); await p.waitForTimeout(100);
+  check('Finishing a goal step on Home counts and stays visible', (await label(p, 'today')).includes('50%, 1 of 2') && (await p.getAttribute('.goal-step', 'aria-pressed')) === 'true');
+  await p.click('.circle.consistency');
+  check('Consistency shows seven days', (await p.locator('.circle-bars .cb-col').count()) === 7);
+  await p.click('.circle.momentum');
+  check('Momentum shows its trend and best streak', (await p.locator('.circle-bars .cb-col').count()) === 5 && (await p.locator('.circle-detail').textContent()).includes('20'));
+  await go(p, '/help'); await p.click('#restartTourBtn'); await p.waitForTimeout(250);
+  check('The tour still runs when asked for, starting at the circles', (await p.locator('.tour-tooltip').textContent()).includes('three circles'));
+  for (let i = 0; i < 6; i++) { await p.click('#tourNext'); await p.waitForTimeout(60); }
+  check('The tour finishes', (await p.locator('.tour-overlay').count()) === 0);
   await ctx.close();
 }
 
-// ---- Arabic: the work week is Sunday–Thursday ----
+// ---- Arabic ----
 {
   const { ctx, p } = await fresh('ar');
-  await p.fill('#nameInput', 'سارة'); await next(p); await next(p); await next(p);
-  await p.click('.ob-kind[data-kind="work"]'); await p.waitForTimeout(120);
-  check('Arabic: Work defaults to Sun–Thu', (await p.$$eval('.ob-day[aria-pressed="true"]', (b) => b.map((x) => x.dataset.day).join())) === '0,1,2,3,4' && (await p.inputValue('#obRoutineName')) === 'العمل');
-  check('Arabic: right-to-left', (await p.evaluate(() => document.documentElement.dir)) === 'rtl');
+  await p.fill('#nameInput', 'سارة'); await p.click('#startBtn'); await p.waitForTimeout(200);
+  check('Arabic: right-to-left, Today first on the right', await p.evaluate(() => document.documentElement.dir === 'rtl' && document.querySelector('.circle.today').getBoundingClientRect().left > document.querySelector('.circle.momentum').getBoundingClientRect().left));
+  check('Arabic: no English left on Home', !/[A-Za-z]{3,}/.test(await p.locator('#page-root').innerText()), (await p.locator('#page-root').innerText()).match(/[A-Za-z]{3,}/)?.[0]);
   await ctx.close();
 }
 

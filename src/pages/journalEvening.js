@@ -1,12 +1,21 @@
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
-import { getMorningEntry, getEveningEntry, saveEveningEntry, todayStr } from '../db.js';
+import { getMorningEntry, getEveningEntry, saveEveningEntry, priorityDone, setPriorityDone, todayStr } from '../db.js';
 import { navigate } from '../router.js';
 import { getDraft, saveDraft, clearDraft } from '../lib/journalDrafts.js';
+import { checkRowHtml } from '../lib/dayRows.js';
 import { micButtonHtml, wireMicButton, stopActiveDictation } from '../lib/speechToText.js';
 
 let draft = null;
 let restored = false;
+
+// A priority was ticked on Home: the half-written reflection follows it.
+export function notePriorityTicked(i, done) {
+  const saved = getDraft('evening');
+  if (Array.isArray(saved?.completion)) { saved.completion[i] = done; saveDraft('evening', saved); }
+  draft = null;
+}
+
 const MOOD_KEYS = ['moodVeryHard', 'moodHard', 'moodOkay', 'moodGood', 'moodGreat'];
 
 export function renderEvening(root) {
@@ -14,31 +23,18 @@ export function renderEvening(root) {
   const morning = getMorningEntry(todayStr());
   const existing = getEveningEntry(todayStr());
 
-  if (!morning) {
-    root.innerHTML = `
-      <div class="page">
-        <button class="back-row" id="backBtn">${icon.back} ${t('back')}</button>
-        <div class="empty-state card">
-          <div class="icon-circle">${icon.moon}</div>
-          <div class="title">${t('noMorningYetTitle')}</div>
-          <div class="body">${t('noMorningYetBody')}</div>
-          <button class="btn primary" id="goMorning" style="margin-top:12px;">${t('goToMorning')}</button>
-        </div>
-      </div>
-    `;
-    root.querySelector('#backBtn').addEventListener('click', () => navigate('/journal'));
-    root.querySelector('#goMorning').addEventListener('click', () => navigate('/journal/morning'));
-    return;
-  }
+  // Reflecting works without a morning intention: the priorities part is simply left out.
+  const priorities = morning?.priorities || [];
+  const listed = priorities.map((p, i) => ({ text: p.text?.trim(), i })).filter((p) => p.text);
 
   if (!draft) {
     const saved = getDraft('evening');
-    restored = !!saved && Array.isArray(saved.completion) && saved.completion.length === morning.priorities.length;
+    restored = !!saved && Array.isArray(saved.completion) && saved.completion.length === priorities.length;
     draft = restored
       ? { completion: saved.completion.map(Boolean), obstacle: String(saved.obstacle || ''), mood: [1, 2, 3, 4, 5].includes(saved.mood) ? saved.mood : 3 }
       : existing
-        ? { completion: [...existing.completion], obstacle: existing.obstacle || '', mood: existing.mood || 3 }
-        : { completion: morning.priorities.map(() => false), obstacle: '', mood: 3 };
+        ? { completion: priorities.map((_, i) => priorityDone(todayStr(), i) === true), obstacle: existing.obstacle || '', mood: existing.mood || 3 }
+        : { completion: priorities.map((_, i) => priorityDone(todayStr(), i) === true), obstacle: '', mood: 3 };
   }
   const keep = () => saveDraft('evening', draft);
 
@@ -52,18 +48,15 @@ export function renderEvening(root) {
       ${existing ? `<div class="label-sm">${t('alreadyLoggedEvening')}</div>` : ''}
       ${restored ? `<div class="draft-note" role="status">${t('draftRestored')}</div>` : ''}
 
-      <div style="font-size:12px; color:var(--text-muted);">${t('eveningPrompt')}</div>
-      <div class="col" id="completionList">
-        ${morning.priorities.map((p, i) => `
-          <div class="card row between" style="padding:10px 12px; ${draft.completion[i] ? '' : 'opacity:.85;'}">
-            <span style="font-size:12px; font-weight:600;">${escapeHtml(p.text || t('priorityPlaceholder', { n: i + 1 }))}</span>
-            <button class="chip clickable completion-toggle ${draft.completion[i] ? 'solid' : ''}" data-i="${i}" aria-pressed="${draft.completion[i]}" aria-label="${escapeAttr(`${p.text || t('priorityPlaceholder', { n: i + 1 })}: ${draft.completion[i] ? t('markComplete') : t('markMissed')}`)}">${draft.completion[i] ? t('markComplete') : t('markMissed')}</button>
-          </div>
-        `).join('')}
-      </div>
+      ${listed.length ? `
+        <div class="q-text">${t('eveningPrompt')}</div>
+        <div class="day-list" id="completionList">
+          ${listed.map((p) => checkRowHtml({ cls: 'completion-toggle', data: { i: p.i }, title: p.text, done: draft.completion[p.i] })).join('')}
+        </div>
+      ` : ''}
 
       <div>
-        <label for="obstacleInput" style="display:block; font-size:12px; color:var(--text-muted); margin-bottom:6px;">${t('obstaclePrompt')}</label>
+        <label for="obstacleInput" style="display:block; font-size:14px; font-weight:600; margin-bottom:8px;">${t('obstaclePrompt')}</label>
         <div class="textarea-wrap">
           <textarea class="field" id="obstacleInput" rows="3" placeholder="${t('obstaclePlaceholder')}">${escapeHtml(draft.obstacle)}</textarea>
           ${micButtonHtml('eveningMic')}
@@ -71,7 +64,7 @@ export function renderEvening(root) {
       </div>
 
       <div>
-        <div id="moodLabel" style="font-size:12px; color:var(--text-muted); margin-bottom:8px;">${t('feelingPrompt')}</div>
+        <div id="moodLabel" style="font-size:14px; font-weight:600; margin-bottom:8px;">${t('feelingPrompt')}</div>
         <div class="scale-dots" role="radiogroup" aria-labelledby="moodLabel">
           ${[1, 2, 3, 4, 5].map((n) => `<button class="scale-dot ${draft.mood === n ? 'on' : ''}" data-n="${n}" role="radio" aria-checked="${draft.mood === n}" aria-label="${t(MOOD_KEYS[n - 1])}"></button>`).join('')}
         </div>
@@ -113,6 +106,7 @@ export function renderEvening(root) {
   root.querySelector('#saveBtn').addEventListener('click', () => {
     draft.obstacle = obstacle.value;
     saveEveningEntry(todayStr(), draft);
+    listed.forEach((p) => setPriorityDone(todayStr(), p.i, draft.completion[p.i]));
     clearDraft('evening');
     draft = null;
     restored = false;
@@ -124,8 +118,4 @@ function escapeHtml(s) {
   const div = document.createElement('div');
   div.textContent = s;
   return div.innerHTML;
-}
-
-function escapeAttr(s) {
-  return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }

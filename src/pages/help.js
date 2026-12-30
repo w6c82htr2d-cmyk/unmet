@@ -25,8 +25,8 @@ export function renderHelp(root) {
             <div class="card row">
               <div class="icon-circle">${icon[tab.icon]}</div>
               <div class="grow">
-                <div style="font-weight:700; font-size:13px;">${t(tab.label)}</div>
-                <div style="font-size:11.5px; color:var(--text-muted);">${t(tab.body)}</div>
+                <div style="font-weight:700; font-size:15px;">${t(tab.label)}</div>
+                <div style="font-size:13px; line-height:1.45; color:var(--text-muted);">${t(tab.body)}</div>
               </div>
             </div>
           `).join('')}
@@ -39,7 +39,7 @@ export function renderHelp(root) {
           ${TIPS.map((key, i) => `
             <div class="row" style="align-items:flex-start; gap:8px;">
               <span class="chip solid" style="min-width:20px; justify-content:center;">${i + 1}</span>
-              <span style="font-size:12.5px; line-height:1.5;">${t(key)}</span>
+              <span style="font-size:14px; line-height:1.5;">${t(key)}</span>
             </div>
           `).join('')}
         </div>
@@ -47,7 +47,7 @@ export function renderHelp(root) {
 
       <div>
         <div class="section-head" style="margin-bottom:8px;"><span class="title">${t('helpDataHeading')}</span></div>
-        <div class="card" style="font-size:12.5px; line-height:1.6;">${t('helpDataBody')}</div>
+        <div class="card" style="font-size:14px; line-height:1.6;">${t('helpDataBody')}</div>
       </div>
 
       <button class="btn secondary" id="restartTourBtn">${t('restartTour')}</button>

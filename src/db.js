@@ -375,36 +375,6 @@ export function longestHabitStreak(habit) {
   return longest;
 }
 
-// Past `days` days of completion rate, using each day's actually-scheduled habits as the denominator
-// so a day with nothing scheduled shows as "free" (rate: null) instead of a misleading 0%.
-export function weeklyConsistency(days = 7) {
-  const habits = getHabits();
-  const result = [];
-  for (let offset = -(days - 1); offset <= 0; offset++) {
-    const date = todayStr(offset);
-    const scheduled = habits.filter((h) => habitOccursOnDate(h, date));
-    const completed = scheduled.filter((h) => h.history[date]);
-    result.push({
-      date,
-      scheduledCount: scheduled.length,
-      completedCount: completed.length,
-      rate: scheduled.length ? completed.length / scheduled.length : null,
-    });
-  }
-  return result;
-}
-
-// Overall completion rate across a window of days (completed / scheduled, pooled across every day —
-// not an average of per-day percentages), used for the Consistency (7-day) and Momentum (30-day)
-// dashboard metrics. `rate` is null when nothing was scheduled in the whole window (new user), so the
-// UI can show an honest empty state instead of a misleading 0%.
-export function consistencyRate(days) {
-  const daily = weeklyConsistency(days);
-  const totalScheduled = daily.reduce((sum, d) => sum + d.scheduledCount, 0);
-  const totalCompleted = daily.reduce((sum, d) => sum + d.completedCount, 0);
-  return { totalScheduled, totalCompleted, rate: totalScheduled ? totalCompleted / totalScheduled : null };
-}
-
 // Next few real occurrences for a stacked habit being created/edited, across all of its (possibly
 // several) linked events, for the save-time preview. At most one occurrence per date, even if more
 // than one linked event happens to match that date.
@@ -625,9 +595,46 @@ export function seriesEventForDate(seriesId, dateStr) {
 }
 
 // ---------- Morning / Evening journal ----------
-// morning entry: { date, priorities: [{text, importance, minutes}] }
+// morning entry: { date, priorities: [{text, importance, minutes, done?}] }
 export function getMorningEntry(date) {
   return read(KEYS.morning, {})[date] || null;
+}
+
+// Whether priority i of that day is done: true, false, or null when it was never marked (entries
+// saved before priorities could be ticked, with no evening reflection either).
+export function priorityDone(date, i) {
+  const own = getMorningEntry(date)?.priorities?.[i]?.done;
+  if (typeof own === 'boolean') return own;
+  const evening = getEveningEntry(date)?.completion?.[i];
+  return typeof evening === 'boolean' ? evening : null;
+}
+
+// Ticks a priority. An evening reflection already saved for that day is kept in step.
+export function setPriorityDone(date, i, done) {
+  const all = read(KEYS.morning, {});
+  if (!all[date]?.priorities?.[i]) return;
+  all[date].priorities[i].done = !!done;
+  write(KEYS.morning, all);
+  const evenings = read(KEYS.evening, {});
+  if (Array.isArray(evenings[date]?.completion)) {
+    evenings[date].completion[i] = !!done;
+    write(KEYS.evening, evenings);
+  }
+}
+
+export const MAX_PRIORITIES = 3;
+
+// Adds one priority to a day's morning intention (creating it if needed). Returns its index, or -1
+// when the text is empty or all three places are taken.
+export function addPriority(date, text) {
+  const clean = String(text || '').trim().slice(0, 200);
+  const current = getMorningEntry(date)?.priorities || [];
+  const priorities = Array.from({ length: Math.max(MAX_PRIORITIES, current.length) }, (_, i) => current[i] || { text: '', importance: 'medium', minutes: '' });
+  const at = priorities.findIndex((p) => !p.text?.trim());
+  if (!clean || at === -1) return -1;
+  priorities[at] = { ...priorities[at], text: clean, done: false };
+  saveMorningEntry(date, priorities);
+  return at;
 }
 
 export function saveMorningEntry(date, priorities) {
@@ -704,6 +711,7 @@ export function toggleSubtask(goalId, subtaskId) {
   const st = goal.subtasks.find((s) => s.id === subtaskId);
   if (!st) return;
   st.done = !st.done;
+  if (st.done) st.doneAt = new Date().toISOString(); else delete st.doneAt;
   st.lastTouched = new Date().toISOString();
   saveGoals(goals);
 }

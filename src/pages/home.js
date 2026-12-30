@@ -1,15 +1,21 @@
 import { t, getLang } from '../i18n.js';
 import { icon } from '../icons.js';
 import {
-  getProfile, getHabits, addHabit, updateHabit, removeHabit, restoreHabit, toggleHabitForDate, habitStreak, longestHabitStreak,
+  getProfile, getHabits, addHabit, updateHabit, removeHabit, restoreHabit, toggleHabitForDate, habitStreak,
   habitsForDate, habitNeedsRelink, habitLinkedEventTitles, habitDuration, habitDayStates, DEFAULT_HABIT_DURATION,
-  weeklyConsistency, consistencyRate, todayStr, dayOfWeek, getEvents, getEventSeriesList,
+  todayStr, dayOfWeek, getEvents, getEventSeriesList,
   previewStackedOccurrences, previewIndependentOccurrences, eventsForDate,
+  getMorningEntry, getEveningEntry, priorityDone, setPriorityDone, addPriority, MAX_PRIORITIES, getGoals, toggleSubtask,
 } from '../db.js';
-import { hasTourBeenSeen, startTour } from '../lib/tour.js';
+import { circlesHtml, wireCircles } from '../lib/circlesCard.js';
+import { stepDoneDate } from '../lib/circles.js';
+import { checkRowHtml, checkSvg } from '../lib/dayRows.js';
+import { quadrant } from '../lib/taskSplitter.js';
+import { notePriorityAdded } from './journalMorning.js';
+import { notePriorityTicked } from './journalEvening.js';
 import { weekdayKey } from '../lib/patterns.js';
 import { navigate } from '../router.js';
-import { consumePendingHabitEdit, consumePendingAddHabit, requestAddRoutine } from '../lib/pendingEdit.js';
+import { consumePendingHabitEdit, consumePendingAddHabit, requestAddRoutine, requestAddEvent, requestCalendarDate } from '../lib/pendingEdit.js';
 import { getReminderSettings, permissionState } from '../lib/reminders.js';
 import { showUndoToast } from '../lib/undoToast.js';
 import { addDays, dateForDisplay } from '../lib/dates.js';
@@ -24,8 +30,11 @@ let justToggledId = null;
 let addDraft = freshDraft();
 let editDraft = {};
 let formError = '';
+let planText = ''; // half-typed priority, kept across re-renders
 
 const DURATION_CHOICES = [5, 10, 15, 20, 30, 45, 60];
+// Shown in the form only until there is a first habit.
+const HABIT_IDEAS = [['obIdeaWalk', 10], ['obIdeaRead', 15], ['obIdeaPlanTomorrow', 10], ['obIdeaStretch', 10]];
 const GAP_CHOICES = [0, 5, 10, 15, 30];
 
 // when: 'everyday' | 'days' | 'routine'
@@ -142,12 +151,11 @@ export function renderHome(root) {
   const allHabits = getHabits();
   const dayHabits = habitsForDate(selectedDate);
   const brokenHabits = allHabits.filter(habitNeedsRelink);
-  const completedCount = dayHabits.filter((h) => h.history[selectedDate]).length;
-  const totalCount = dayHabits.length;
   const isToday = selectedDate === todayStr();
-  const suggestion = dismissedSuggestion ? null : computeSuggestion();
+  // Habits are optional: nobody is nudged towards one until they have chosen to use habits.
+  const suggestion = dismissedSuggestion || !allHabits.length ? null : computeSuggestion();
   const insight = homeInsightHtml();
-  const name = profile?.firstName ? `, ${escapeHtml(profile.firstName)}` : '';
+  const name = profile?.firstName ? `${getLang() === 'ar' ? '، ' : ', '}<bdi>${escapeHtml(profile.firstName)}</bdi>` : '';
 
   root.innerHTML = `
     <div class="page home">
@@ -156,30 +164,21 @@ export function renderHome(root) {
         <div class="screen-subtitle">${escapeHtml(fmtLongDate(todayStr()))}</div>
       </header>
 
-      ${weekStrip()}
+      ${circlesHtml()}
 
       <section class="today-section" aria-labelledby="todayHeading">
-        <div class="today-head">
-          <div>
-            <h2 class="section-title" id="todayHeading">${isToday ? t('todaysHabits') : t('habitsForDateLabel', { day: escapeHtml(fmtLongDate(selectedDate)) })}</h2>
-            ${totalCount ? `<div class="today-count" aria-live="polite">${completedCount === totalCount ? t('allDoneShort') : t('progressCount', { done: completedCount, total: totalCount })}</div>` : ''}
-          </div>
-          <button class="btn primary sm add-habit-btn" id="addHabitToggle" aria-expanded="${showAddForm}">${icon.plus} ${t('addHabit')}</button>
-        </div>
-        ${totalCount ? `<div class="today-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${totalCount}" aria-valuenow="${completedCount}" aria-label="${escapeAttr(t('progressCount', { done: completedCount, total: totalCount }))}"><span style="width:${Math.round((completedCount / totalCount) * 100)}%"></span></div>` : ''}
-
+        <h2 class="section-title" id="todayHeading">${isToday ? t('yourDayTitle') : escapeHtml(fmtLongDate(selectedDate))}</h2>
+        ${weekStrip()}
         ${relinkBannerHtml(brokenHabits)}
-        ${showAddForm ? habitFormHtml('add', addDraft) : ''}
+        ${dayListHtml(dayHabits, isToday)}
 
-        ${allHabits.length === 0 && !showAddForm ? emptyHabitsHtml() : ''}
-        ${allHabits.length > 0 && totalCount === 0 && !showAddForm ? noneScheduledHtml() : ''}
-
-        <div class="habit-list" id="habitList">
-          ${dayHabits.map((h) => habitRowHtml(h)).join('')}
+        <div class="add-row" role="group" aria-label="${escapeAttr(t('addToDayLabel'))}">
+          <button class="add-chip" id="addEventChip">${icon.plus}<span>${t('addChipEvent')}</span></button>
+          <button class="add-chip" id="addGoalChip">${icon.plus}<span>${t('addChipGoal')}</span></button>
+          <button class="add-chip" id="addHabitToggle" aria-expanded="${showAddForm}">${icon.plus}<span>${t('addChipHabit')}</span></button>
         </div>
+        ${showAddForm ? habitFormHtml('add', addDraft) : ''}
       </section>
-
-      ${allHabits.length ? weekCardHtml(allHabits) : ''}
 
       ${insight || (suggestion && !showAddForm ? suggestionHtml(suggestion) : '')}
     </div>
@@ -202,8 +201,17 @@ export function renderHome(root) {
     if (showAddForm) focusField(root, '#addName');
   });
 
-  const emptyBtn = root.querySelector('#emptyAddBtn');
-  if (emptyBtn) emptyBtn.addEventListener('click', () => { showAddForm = true; formError = ''; addDraft = freshDraft(); renderHome(root); focusField(root, '#addName'); });
+  wireCircles(root, () => renderHome(root));
+  wireDayList(root);
+  root.querySelectorAll('.habit-idea').forEach((b) => b.addEventListener('click', () => {
+    captureFields(root.querySelector('#addForm'), 'add', addDraft);
+    addDraft.name = b.textContent.trim();
+    addDraft.duration = Number(b.dataset.minutes);
+    addDraft.customDuration = false;
+    formError = '';
+    renderHome(root);
+    root.querySelector('#addName')?.focus({ preventScroll: true });
+  }));
 
   wireHabitForm(root, 'add', addDraft, () => {
     const values = readForm(root, 'add', addDraft);
@@ -212,6 +220,13 @@ export function renderHome(root) {
     showAddForm = false;
     addDraft = freshDraft();
     formError = '';
+    renderHome(root);
+  });
+
+  root.querySelector('#cancelAddBtn')?.addEventListener('click', () => {
+    showAddForm = false;
+    formError = '';
+    addDraft = freshDraft();
     renderHome(root);
   });
 
@@ -296,10 +311,6 @@ export function renderHome(root) {
   if (notNowBtn) notNowBtn.addEventListener('click', () => { dismissedSuggestion = true; renderHome(root); });
 
   wireHomeInsight(root, () => renderHome(root));
-
-  if (!hasTourBeenSeen()) {
-    requestAnimationFrame(() => startTour());
-  }
 }
 
 function focusField(root, selector) {
@@ -458,43 +469,117 @@ function wireHabitForm(root, prefix, draft, onSubmit) {
   });
 }
 
-// ---------- This week (one card instead of several overlapping charts) ----------
-function weekCardHtml(allHabits) {
-  const week = consistencyRate(7);
-  const month = consistencyRate(30);
-  const longest = Math.max(0, ...allHabits.map(longestHabitStreak));
-  if (week.rate === null) {
-    return `
-      <section class="card week-card" aria-labelledby="weekHeading">
-        <h2 class="label-sm" id="weekHeading">${t('thisWeekTitle')}</h2>
-        <p class="week-empty">${t('thisWeekEmpty')}</p>
-      </section>
-    `;
+// ---------- Your day: priorities, calendar, habits, goal steps and the evening reflection ----------
+const MAX_OPEN_STEPS = 3;
+
+function dayListHtml(dayHabits, isToday) {
+  const rows = [];
+  const priorities = (getMorningEntry(selectedDate)?.priorities || [])
+    .map((p, i) => ({ text: p?.text?.trim(), i })).filter((p) => p.text);
+  priorities.forEach((p) => rows.push(checkRowHtml({
+    cls: 'priority-check', data: { i: p.i }, title: p.text, meta: t('rowPriority'),
+    done: priorityDone(selectedDate, p.i) === true, disabled: selectedDate > todayStr(), just: justToggledId === `p${p.i}`,
+  })));
+  const planForm = isToday && priorities.length < MAX_PRIORITIES ? planFormHtml(priorities.length) : '';
+
+  const timed = [
+    ...eventsForDate(selectedDate).map((e) => ({ at: e.start, html: eventRowHtml(e) })),
+    ...dayHabits.map((h) => ({ at: h.resolvedTime || '99:99', html: habitRowHtml(h) })),
+  ].sort((a, b) => a.at.localeCompare(b.at));
+  timed.forEach((r) => rows.push(r.html));
+
+  if (isToday) {
+    todaysSteps().forEach(({ goal, step }) => rows.push(checkRowHtml({
+      cls: 'goal-step', data: { goal: goal.id, sub: step.id }, title: step.text, done: step.done,
+      meta: t('rowGoalStep', { goal: `<bdi>${escapeHtml(goal.text)}</bdi>` }), just: justToggledId === `s${goal.id}${step.id}`,
+    })));
   }
-  const data = weeklyConsistency(7);
-  const letters = getLang() === 'ar' ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  const bars = data.map((d) => {
-    const isToday = d.date === todayStr();
-    const label = d.rate === null ? t('nothingScheduled') : t('progressCount', { done: d.completedCount, total: d.scheduledCount });
-    const bar = d.rate === null
-      ? '<div class="wc-bar free"></div>'
-      : `<div class="wc-bar" style="height:${Math.max(Math.round(d.rate * 100), d.completedCount > 0 ? 10 : 4)}%"></div>`;
-    return `<div class="wc-col ${isToday ? 'today' : ''}" title="${escapeAttr(fmtShortDate(d.date) + ': ' + label)}"><div class="wc-bar-track">${bar}</div><div class="wc-label">${letters[dayOfWeek(d.date)]}</div></div>`;
-  }).join('');
+  const nothing = !rows.length;
+  if (isToday) rows.push(eveningRowHtml());
+
   return `
-    <section class="card week-card" aria-labelledby="weekHeading">
-      <h2 class="label-sm" id="weekHeading">${t('thisWeekTitle')}</h2>
-      <div class="week-main">
-        <div class="week-pct">${Math.round(week.rate * 100)}<span>%</span></div>
-        <div class="week-desc">${t('weekDoneOfScheduled', { done: week.totalCompleted, total: week.totalScheduled })}</div>
-      </div>
-      <div class="week-consistency" aria-hidden="true">${bars}</div>
-      <div class="week-foot">
-        ${month.rate !== null ? `<span>${t('last30Days')}: <strong>${Math.round(month.rate * 100)}%</strong></span>` : ''}
-        ${longest >= 2 ? `<span>${t('bestStreakLabel')}: <strong>${longest}</strong></span>` : ''}
-      </div>
-    </section>
+    ${planForm}
+    ${nothing && !isToday ? `<div class="day-empty">${t('dayEmpty')}</div>` : ''}
+    <div class="day-list" id="habitList">${rows.join('')}</div>
   `;
+}
+
+function planFormHtml(count) {
+  return `
+    <form class="plan-form" id="planForm" novalidate>
+      <label class="plan-label" for="planInput">${t(count ? 'planLabelMore' : 'planLabel')}</label>
+      <div class="plan-row">
+        <input class="field" id="planInput" value="${escapeAttr(planText)}" placeholder="${escapeAttr(t('planPlaceholder'))}" maxlength="200" autocomplete="off" enterkeyhint="done" />
+        <button class="btn primary plan-add" type="submit" aria-label="${escapeAttr(t('planAdd'))}">${icon.plus}</button>
+      </div>
+    </form>
+  `;
+}
+
+// Unfinished steps worth doing now (most important first), plus whatever was finished today.
+function todaysSteps() {
+  const order = ['doNow', 'quickWin'];
+  const all = getGoals().flatMap((goal) => (goal.subtasks || []).map((step) => ({ goal, step })));
+  const open = all.filter(({ step }) => !step.done && !step.convertedTo && order.includes(quadrant(step.importance, step.urgency)))
+    .sort((a, b) => order.indexOf(quadrant(a.step.importance, a.step.urgency)) - order.indexOf(quadrant(b.step.importance, b.step.urgency)));
+  const finished = all.filter(({ step }) => stepDoneDate(step) === todayStr());
+  return [...open.slice(0, MAX_OPEN_STEPS), ...finished];
+}
+
+function eventRowHtml(e) {
+  return `
+    <button type="button" class="day-row event-row" data-event="${escapeAttr(e.id)}">
+      <span class="day-lead day-time" dir="ltr"><span>${e.start}</span><span class="day-time-end">${e.end}</span></span>
+      <span class="day-main"><span class="day-title">${escapeHtml(e.title)}</span><span class="day-meta">${t(e.type === 'weekly' ? 'routineLabel' : 'oneTimeLabel')}</span></span>
+    </button>
+  `;
+}
+
+function eveningRowHtml() {
+  const done = !!getEveningEntry(todayStr());
+  return `
+    <button type="button" class="day-row evening-row ${done ? 'done' : ''}" id="eveningRow">
+      <span class="day-lead"><span class="day-icon">${done ? checkSvg : icon.moon}</span></span>
+      <span class="day-main"><span class="day-title">${t('eveningTitle')}</span><span class="day-meta">${t(done ? 'eveningRowDone' : 'eveningRowOpen')}</span></span>
+    </button>
+  `;
+}
+
+function wireDayList(root) {
+  const date = selectedDate;
+  const planForm = root.querySelector('#planForm');
+  if (planForm) {
+    const input = planForm.querySelector('#planInput');
+    input.addEventListener('input', () => { planText = input.value; });
+    planForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      if (addPriority(todayStr(), text) === -1) return;
+      notePriorityAdded(text);
+      planText = '';
+      renderHome(root);
+      root.querySelector('#planInput')?.focus({ preventScroll: true });
+    });
+  }
+  const tickPriority = (i, done) => { setPriorityDone(date, i, done); if (date === todayStr()) notePriorityTicked(i, done); };
+  root.querySelectorAll('.priority-check').forEach((btn) => btn.addEventListener('click', () => {
+    const i = Number(btn.dataset.i);
+    const done = btn.getAttribute('aria-pressed') !== 'true';
+    tickPriority(i, done);
+    justToggledId = done ? `p${i}` : null;
+    renderHome(root);
+    root.querySelector(`.priority-check[data-i="${i}"]`)?.focus({ preventScroll: true });
+  }));
+  root.querySelectorAll('.goal-step').forEach((btn) => btn.addEventListener('click', () => {
+    toggleSubtask(btn.dataset.goal, btn.dataset.sub);
+    justToggledId = `s${btn.dataset.goal}${btn.dataset.sub}`;
+    renderHome(root);
+  }));
+  root.querySelectorAll('.event-row').forEach((btn) => btn.addEventListener('click', () => { requestCalendarDate(date); navigate('/calendar'); }));
+  root.querySelector('#eveningRow')?.addEventListener('click', () => navigate('/journal/evening'));
+  root.querySelector('#addEventChip').addEventListener('click', () => { requestAddEvent({ date }); navigate('/calendar'); });
+  root.querySelector('#addGoalChip').addEventListener('click', () => navigate('/tasks'));
 }
 
 function relinkBannerHtml(brokenHabits) {
@@ -517,26 +602,6 @@ function relinkBannerHtml(brokenHabits) {
   `;
 }
 
-function emptyHabitsHtml() {
-  const hasRoutines = getEvents().some((e) => e.type === 'weekly');
-  return `
-    <div class="empty-state card">
-      <div class="title">${t('noHabitsYetTitle')}</div>
-      <div class="body">${t(hasRoutines ? 'noHabitsYetBodyRoutines' : 'noHabitsYetBody')}</div>
-      <button class="btn primary" id="emptyAddBtn" style="margin-top:12px;">${t('addFirstHabit')}</button>
-    </div>
-  `;
-}
-
-function noneScheduledHtml() {
-  return `
-    <div class="empty-state card compact">
-      <div class="title">${t('noneScheduledTodayTitle')}</div>
-      <div class="body">${t('noneScheduledTodayBody')}</div>
-    </div>
-  `;
-}
-
 // ---------- Add / edit habit: three short questions ----------
 function habitFormHtml(prefix, draft) {
   const isEdit = prefix === 'edit';
@@ -544,10 +609,12 @@ function habitFormHtml(prefix, draft) {
   return `
     <form id="${prefix}Form" class="card habit-form" novalidate aria-labelledby="${prefix}FormTitle">
       <h3 class="form-title" id="${prefix}FormTitle">${t(isEdit ? 'editHabit' : 'newHabit')}</h3>
+      ${isEdit ? habitHistoryHtml(getHabits().find((h) => h.id === editingHabitId)) : ''}
 
       <div class="q">
         <label class="q-label" for="${prefix}Name"><span class="q-num">1</span>${t('habitQWhat')}</label>
         <input class="field" id="${prefix}Name" placeholder="${t('habitNameExample')}" value="${escapeAttr(draft.name)}" maxlength="200" autocomplete="off" required />
+        ${!isEdit && !getHabits().length ? `<div class="wrap-gap">${HABIT_IDEAS.map(([key, n]) => `<button type="button" class="choice habit-idea" data-minutes="${n}">${t(key)}</button>`).join('')}</div>` : ''}
       </div>
 
       <div class="q" role="group" aria-labelledby="${prefix}QLong">
@@ -575,7 +642,7 @@ ${remindersOn() ? `
         <label class="remind-row"><input type="checkbox" id="${prefix}Remind" ${draft.remind !== false ? 'checked' : ''} /> ${t('remindThisHabit')}</label>
       ` : ''}
       <div class="form-actions">
-        ${isEdit ? `<button class="btn secondary grow" type="button" id="cancelEditBtn">${t('cancel')}</button>` : ''}
+        <button class="btn secondary grow" type="button" id="${isEdit ? 'cancelEditBtn' : 'cancelAddBtn'}">${t('cancel')}</button>
         <button class="btn primary grow" type="submit">${t(isEdit ? 'save' : 'saveHabit')}</button>
       </div>
       ${isEdit ? `<button class="btn ghost danger-text" type="button" id="deleteHabitBtn">${icon.trash} ${t('deleteHabitBtn')}</button><p class="form-note">${t('editKeepsHistory')}</p>` : ''}
@@ -719,53 +786,51 @@ function fmtLongDate(dateStr) {
   return dateForDisplay(dateStr).toLocaleDateString(getLang() === 'ar' ? 'ar' : 'en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-// ---------- Habit row: big checkbox, details, streak and the last 7 days ----------
+// ---------- Habit row: checkbox, details and streak. The last 7 days are inside the edit form ----------
 function habitRowHtml(habit) {
   if (habit.id === editingHabitId) return habitFormHtml('edit', editDraft);
   const done = !!habit.history[selectedDate];
   const future = selectedDate > todayStr();
   const streak = habitStreak(habit);
-  const needsRelink = habitNeedsRelink(habit);
-  const days = habitDayStates(habit, 7);
-  const scheduled = days.filter((d) => d.state === 'done' || d.state === 'missed').length;
-  const doneCount = days.filter((d) => d.state === 'done').length;
 
   const meta = [];
   if (habit.resolvedTime) meta.push(`<span dir="ltr">${habit.resolvedTime}${habit.resolvedEndTime ? '–' + habit.resolvedEndTime : ''}</span>`);
   if (habit.scheduleType === 'stacked') {
     const linkedTitles = habitLinkedEventTitles(habit);
-    if (linkedTitles.length) meta.push(`${t(habit.stackPosition === 'before' ? 'stackedBefore' : 'stackedAfter')} ${escapeHtml(linkedTitles.join(', '))}`);
-  } else if (habit.days && habit.days.length && habit.days.length < 7) {
-    meta.push(habit.days.slice().sort((a, b) => a - b).map((d) => t(weekdayKey(d))).join(', '));
+    if (linkedTitles.length) meta.push(`${t(habit.stackPosition === 'before' ? 'stackedBefore' : 'stackedAfter')} <bdi>${escapeHtml(linkedTitles.join(', '))}</bdi>`);
   } else {
-    meta.push(t('everyDayLabel'));
+    meta.push(t('legendHabit'));
   }
-
-  let streakText = '';
-  if (streak >= 2) streakText = t('streakInARow', { n: streak });
-  else if (scheduled >= 2 && doneCount > 0) streakText = t('recentOfLast', { done: doneCount, total: scheduled });
-
-  const dayLetters = getLang() === 'ar' ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
-  const stateLabel = { done: t('dayDone'), missed: t('dayMissed'), pending: t('dayPending'), off: t('dayOff') };
+  if (streak >= 2) meta.push(`<bdi class="habit-streak">${t('streakInARow', { n: streak })}</bdi>`);
   const checkLabel = future ? t('cantCompleteFuture') : t(done ? 'markUndoneNamed' : 'markDoneNamed', { name: habit.name });
 
   return `
-    <div class="habit-row ${done ? 'done' : ''}">
-      <button class="habit-check ${done ? 'done' : ''} ${habit.id === justToggledId ? 'just' : ''}" data-id="${habit.id}"
-        aria-pressed="${done}" aria-label="${escapeAttr(checkLabel)}" ${future ? 'disabled' : ''}>
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="day-row habit-row ${done ? 'done' : ''}">
+      <button class="day-lead habit-check ${done ? 'done' : ''}" data-id="${habit.id}"
+        aria-pressed="${done}" aria-label="${escapeAttr(checkLabel)}" ${future ? 'disabled' : ''}><span class="day-check ${habit.id === justToggledId ? 'just' : ''}">${checkSvg}</span></button>
+      <button class="day-main habit-edit-trigger" data-id="${habit.id}" aria-label="${escapeAttr(t('editHabitNamed', { name: habit.name }))}">
+        <span class="day-title habit-name">${escapeHtml(habit.name)}</span>
+        <span class="day-meta">${meta.join(' · ')}</span>
+        ${habitNeedsRelink(habit) ? `<span class="relink-warning">${icon.warnTriangle}${t('needsRelinkWarning')}</span>` : ''}
       </button>
-      <button class="habit-main habit-edit-trigger" data-id="${habit.id}" aria-label="${escapeAttr(t('editHabitNamed', { name: habit.name }))}">
-        <span class="habit-name">${escapeHtml(habit.name)}</span>
-        <span class="habit-meta">${meta.join(' · ')}</span>
-        ${needsRelink ? `<span class="relink-warning">${icon.warnTriangle}${t('needsRelinkWarning')}</span>` : ''}
-        <span class="habit-foot">
-          <span class="habit-days" role="img" aria-label="${escapeAttr(t('last7DaysSummary', { done: doneCount, total: scheduled }))}">
-            ${days.map((d) => `<span class="hd ${d.state}" title="${escapeAttr(fmtShortDate(d.date) + ': ' + stateLabel[d.state])}"><span class="hd-dot"></span><span class="hd-l" aria-hidden="true">${dayLetters[dayOfWeek(d.date)]}</span></span>`).join('')}
-          </span>
-          ${streakText ? `<span class="habit-streak">${streakText}</span>` : ''}
-        </span>
-      </button>
+    </div>
+  `;
+}
+
+function habitHistoryHtml(habit) {
+  if (!habit) return '';
+  const days = habitDayStates(habit, 7);
+  const scheduled = days.filter((d) => d.state === 'done' || d.state === 'missed').length;
+  const doneCount = days.filter((d) => d.state === 'done').length;
+  const dayLetters = getLang() === 'ar' ? ['ح', 'ن', 'ث', 'ر', 'خ', 'ج', 'س'] : ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
+  const stateLabel = { done: t('dayDone'), missed: t('dayMissed'), pending: t('dayPending'), off: t('dayOff') };
+  const text = scheduled ? t('recentOfLast', { done: doneCount, total: scheduled }) : '';
+  return `
+    <div class="habit-foot">
+      <span class="habit-days" role="img" aria-label="${escapeAttr(t('last7DaysSummary', { done: doneCount, total: scheduled }))}">
+        ${days.map((d) => `<span class="hd ${d.state}" title="${escapeAttr(fmtShortDate(d.date) + ': ' + stateLabel[d.state])}"><span class="hd-dot"></span><span class="hd-l" aria-hidden="true">${dayLetters[dayOfWeek(d.date)]}</span></span>`).join('')}
+      </span>
+      ${text ? `<span class="habit-streak">${text}</span>` : ''}
     </div>
   `;
 }

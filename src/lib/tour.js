@@ -1,10 +1,8 @@
 import { t } from '../i18n.js';
 
-const SEEN_KEY = 'unmet_tour_seen';
-
 const STEPS = [
-  { selector: '.nav-item[data-path="/"]', titleKey: 'tourHomeTitle', bodyKey: 'tourHomeBody' },
-  { selector: '#addHabitToggle', titleKey: 'tourAddHabitTitle', bodyKey: 'tourAddHabitBody' },
+  { selector: '.circles', titleKey: 'tourHomeTitle', bodyKey: 'tourHomeBody' },
+  { selector: '.add-row', titleKey: 'tourAddHabitTitle', bodyKey: 'tourAddHabitBody' },
   { selector: '.nav-item[data-path="/calendar"]', titleKey: 'tourCalendarTitle', bodyKey: 'tourCalendarBody' },
   { selector: '.nav-item[data-path="/journal"]', titleKey: 'tourJournalTitle', bodyKey: 'tourJournalBody' },
   { selector: '.nav-item[data-path="/tasks"]', titleKey: 'tourTasksTitle', bodyKey: 'tourTasksBody' },
@@ -16,16 +14,7 @@ let spot = null;
 let tooltip = null;
 let idx = 0;
 
-export function hasTourBeenSeen() {
-  return localStorage.getItem(SEEN_KEY) === '1';
-}
-
 export function startTour() {
-  try {
-    localStorage.setItem(SEEN_KEY, '1');
-  } catch {
-    // Not saved: the tour may show again next visit, which is harmless.
-  }
   idx = 0;
   buildOverlay();
   showStep();
@@ -64,6 +53,7 @@ function showStep() {
     return;
   }
 
+  target.scrollIntoView({ block: 'center' });
   const rect = target.getBoundingClientRect();
   spot.style.top = `${rect.top - 6}px`;
   spot.style.left = `${rect.left - 6}px`;

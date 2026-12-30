@@ -24,7 +24,12 @@ function supabaseGuard(mode) {
   };
 }
 
+// The Friends screens only have sample people until accounts and sync exist. They are built for the
+// dev server, test builds and Vercel previews, never for production or a plain `vite build`.
+const friendsPreview = (mode) => mode === 'development' || mode === 'test' || process.env.VERCEL_ENV === 'preview';
+
 export default defineConfig(({ mode }) => ({
+  define: { __FRIENDS_PREVIEW__: JSON.stringify(friendsPreview(mode)) },
   server: {
     port: 5173,
   },

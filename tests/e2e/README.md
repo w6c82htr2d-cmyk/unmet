@@ -30,5 +30,6 @@ the top of a script and the `executablePath`, or install Playwright locally.
 | `journal-e2e` | Journals: drafts, private save, full entries, evening mic + mood labels |
 | `tz-e2e` | Dates across time zones, DST, midnight rollover |
 | `phase0-test`, `import-e2e`, `event-undo-e2e`, `plan-client-e2e`, `storage-e2e`, `tabs-theme-e2e` | Earlier fixes: backups/import, undo, AI plan client, storage failures, multi-tab, themes |
+| `friends-e2e` | Friends preview with sample people (needs `npx vite build --mode test`) |
 | `xss-e2e`, `csp-e2e` | Script injection blocked; app works under the production CSP (port 8092) |
 | `a11y-audit`, `a11y-states` | Text size, contrast, 44px targets, names and labels on every screen and state |

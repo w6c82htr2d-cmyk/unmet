@@ -5,17 +5,16 @@ import { ft } from '../friendsTranslations.js';
 import { getLang } from '../i18n.js';
 import { icon } from '../icons.js';
 import { navigate, currentPath } from '../router.js';
-import { consistencyRate } from '../db.js';
+import { getCircles } from '../lib/circles.js';
 import { CIRCLES, sharedCircles, difference, visibleCircles, isPaused, normalizeInvite, formatInvite } from '../lib/friends.js';
 import { getState, getFriend, getRequest, acceptRequest, declineRequest, removeFriend, setSharing, setSent } from '../lib/sampleFriends.js';
 
 let flash = '';        // one-line result shown at the top of the list after an action
 let confirming = false; // the "Remove …?" question is open
 
-// To switch when the Home circles land: replace the object below with getCircles() from
-// lib/circles.js, which has the same shape, so Home and Friends always show the same numbers.
+// The same numbers as Home. A device with no history yet shows sample numbers instead.
 function myCircles() {
-  const mine = sharedCircles({ today: consistencyRate(1), consistency: consistencyRate(7), momentum: consistencyRate(30) });
+  const mine = sharedCircles(getCircles());
   return CIRCLES.every((k) => mine[k] === null) ? getState().you : mine;
 }
 

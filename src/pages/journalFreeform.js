@@ -156,12 +156,12 @@ function renderTabContent(root) {
   container.querySelectorAll('.goal-action').forEach((btn) => {
     btn.addEventListener('click', () => {
       const goalId = btn.dataset.goalId;
-      const goal = currentEntry.plan.goals.find((g) => g.id === goalId);
+      const goal = currentEntry.plan.goals.find((g) => String(g.id) === goalId);
       if (!goal) return;
-      if (goal.firstStep.type === 'stack') {
+      if (goal.firstStep?.type === 'stack') {
         addHabit({ name: goal.text, stackAfter: '' });
         btn.textContent = t('stackedNote', { habit: goal.text });
-      } else if (goal.firstStep.type === 'task') {
+      } else if (goal.firstStep?.type === 'task') {
         const created = addGoal({ text: goal.text, subtasks: splitGoal(goal.text) });
         navigate('/tasks');
       } else {
@@ -176,11 +176,11 @@ function planGoalCard(g) {
     <div class="card plan-goal-card">
       <div class="row between">
         <span style="font-size:12px; font-weight:700;">${escapeHtml(g.text)}</span>
-        <span class="chip accent">${t('tag' + capitalize(g.importance))}</span>
+        <span class="chip accent">${escapeHtml(t('tag' + capitalize(['high', 'medium', 'low'].includes(g.importance) ? g.importance : 'medium')))}</span>
       </div>
-      <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(g.firstStep.label)}</div>
-      <button class="btn secondary sm goal-action" data-goal-id="${g.id}" style="align-self:flex-start; margin-top:4px;">
-        ${g.firstStep.type === 'task' ? t('editPlan') : (g.firstStep.type === 'stack' ? t('addHabit') : t('addEvent'))}
+      <div style="font-size:11.5px; color:var(--text-muted);">${escapeHtml(g.firstStep?.label || '')}</div>
+      <button class="btn secondary sm goal-action" data-goal-id="${escapeAttr(g.id)}" style="align-self:flex-start; margin-top:4px;">
+        ${g.firstStep?.type === 'task' ? t('editPlan') : (g.firstStep?.type === 'stack' ? t('addHabit') : t('addEvent'))}
       </button>
     </div>
   `;
@@ -212,4 +212,9 @@ function escapeHtml(s) {
   const div = document.createElement('div');
   div.textContent = s;
   return div.innerHTML;
+}
+
+// Plans come from the AI service or an imported file, so their ids are escaped like any other text.
+function escapeAttr(s) {
+  return String(s ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 }

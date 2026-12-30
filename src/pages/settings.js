@@ -1,5 +1,5 @@
 import { t, getLang, setLang } from '../i18n.js';
-import { getReminderSettings, saveReminderSettings, requestReminderPermission, permissionState, isAppleMobile, LEADS } from '../lib/reminders.js';
+import { getReminderSettings, saveReminderSettings, requestReminderPermission, permissionState, isAppleMobile, isMobileBrowser, LEADS } from '../lib/reminders.js';
 import { getTheme, setTheme } from '../theme.js';
 import { localDateStr } from '../lib/dates.js';
 import { getProfile, saveProfile, exportAll, resetAll } from '../db.js';
@@ -287,7 +287,7 @@ function syncMetaHtml() {
 
 // Server error codes → friendly messages.
 function syncErrorText(err) {
-  return t({ conflict: 'syncConflict', rate_limited: 'syncRateLimited', not_found: 'syncNotFound' }[err?.code] || 'syncError');
+  return t({ conflict: 'syncConflict', rate_limited: 'syncRateLimited', not_found: 'syncNotFound', unavailable: 'syncUnavailable', code_too_short: 'syncCodeExpired' }[err?.code] || 'syncError');
 }
 
 // ---------- Reminders (optional; browser notifications while Unmet is open) ----------
@@ -302,7 +302,7 @@ function remindersSectionHtml() {
     <section class="card col reminders-card" aria-labelledby="remindersHeading">
       <h3 class="label-sm" id="remindersHeading">${t('remindersTitle')}</h3>
       <p class="form-note">${t('remindersIntro')}</p>
-      ${st === 'unsupported' ? `<p class="form-note strong-note">${t(apple ? 'remindersApple' : 'remindersUnsupported')}</p>` : `
+      ${st === 'unsupported' ? `<p class="form-note strong-note">${t(apple ? 'remindersApple' : isMobileBrowser() ? 'remindersMobile' : 'remindersUnsupported')}</p>` : `
         <label class="remind-row"><input type="checkbox" id="remindersToggle" ${on ? 'checked' : ''} ${st === 'denied' ? 'disabled' : ''} /> ${t('remindersToggle')}</label>
         ${st === 'denied' ? `<p class="form-note strong-note">${t('remindersDenied')}</p>` : ''}
         ${on ? `
@@ -312,7 +312,6 @@ function remindersSectionHtml() {
           </div>
           <button type="button" class="btn secondary sm" id="testReminderBtn">${t('remindersTest')}</button>
         ` : ''}
-        ${apple ? `<p class="form-note">${t('remindersApple')}</p>` : ''}
       `}
       <ul class="form-note reminders-limits">
         <li>${t('remindersLimitOpen')}</li>

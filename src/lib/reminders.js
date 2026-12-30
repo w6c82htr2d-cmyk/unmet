@@ -15,8 +15,15 @@ export function remindersSupported() {
   return typeof window !== 'undefined' && 'Notification' in window;
 }
 
+// Phone and tablet browsers have the Notification object, but creating one throws there (it needs a
+// service worker, which Unmet doesn't have). So reminders are treated as unavailable on them,
+// instead of a switch that says "on" while nothing ever appears.
+export function isMobileBrowser() {
+  return isAppleMobile() || /Android|Mobi/i.test(navigator.userAgent || '');
+}
+
 export function permissionState() {
-  if (!remindersSupported()) return 'unsupported';
+  if (!remindersSupported() || isMobileBrowser()) return 'unsupported';
   return Notification.permission; // 'default' | 'granted' | 'denied'
 }
 
@@ -44,7 +51,7 @@ export function saveReminderSettings(s) {
 
 // Asks the browser for permission (only ever from a user's tap). Returns the resulting state.
 export async function requestReminderPermission() {
-  if (!remindersSupported()) return 'unsupported';
+  if (permissionState() === 'unsupported') return 'unsupported';
   if (Notification.permission !== 'default') return Notification.permission;
   try {
     return await Notification.requestPermission();
@@ -93,6 +100,7 @@ export function checkReminders(now = new Date()) {
   const nowMin = now.getHours() * 60 + now.getMinutes();
   const sent = readSent(today);
   const due = dueReminders(habitsForDate(today).map((h) => ({ ...h, date: today })), nowMin, s.lead, sent);
+  const shown = [];
   due.forEach((h) => {
     try {
       const n = new Notification(h.name, {
@@ -102,12 +110,13 @@ export function checkReminders(now = new Date()) {
       });
       n.onclick = () => { window.focus(); location.hash = '#/'; n.close(); };
     } catch {
-      // Some browsers only allow notifications from a service worker; nothing else to do here.
+      return; // Not shown, so it must not be recorded as sent.
     }
+    shown.push(h);
     sent.push(`${h.id}@${h.resolvedTime}`);
   });
-  if (due.length) writeSent(today, sent);
-  return due;
+  if (shown.length) writeSent(today, sent);
+  return shown;
 }
 
 let timer = null;

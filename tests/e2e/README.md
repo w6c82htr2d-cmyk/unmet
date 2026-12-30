@@ -26,7 +26,8 @@ the top of a script and the `executablePath`, or install Playwright locally.
 | `ins-e2e` | Habit patterns: counts, confirm-before-change, dismiss, not-enough-history |
 | `week-e2e` | Your Week, Unmet: six slides, share PNG, not-enough state |
 | `split-e2e` | Task Splitter: AI steps (mocked), personalization, fallbacks, convert to habit/event/task |
-| `rem-e2e` | Reminders: opt-in, permission states, due notifications, per-habit mute, iPhone note |
+| `rem-e2e` | Reminders: opt-in, permission states, due notifications, per-habit mute, iPhone and Android notes |
+| `plan-sync-e2e` | Plan content is escaped; clear messages when sync is unavailable or an old code expired |
 | `journal-e2e` | Journals: drafts, private save, full entries, evening mic + mood labels |
 | `tz-e2e` | Dates across time zones, DST, midnight rollover |
 | `phase0-test`, `import-e2e`, `event-undo-e2e`, `plan-client-e2e`, `storage-e2e`, `tabs-theme-e2e` | Earlier fixes: backups/import, undo, AI plan client, storage failures, multi-tab, themes |

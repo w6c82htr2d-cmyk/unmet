@@ -397,6 +397,8 @@ export const translations = {
     syncDeleted: "The synced copy was deleted. Your data on this device is unchanged.",
     syncConflict: "Another device uploaded newer data to this code. Pull it first, then upload your changes.",
     syncRateLimited: "Too many sync attempts. Please wait a while and try again.",
+    syncUnavailable: "Sync isn't available right now. Your data is still safe on this device. To move it, use Export and Import above.",
+    syncCodeExpired: "The copy saved under this code has expired. Your data is still on this device. Stop syncing, then get a new code.",
     syncNotFound: "No data found for that code. Check it and try again.",
     syncNotAutomaticNote: "This isn't automatic — press Push after making changes here, and Pull on your other devices to catch up.",
 
@@ -663,6 +665,7 @@ export const translations = {
     remindersOffMsg: "Reminders are off.",
     remindersNotAllowed: "Reminders stay off because the browser didn't get permission.",
     remindersDenied: "Notifications are blocked for this site. To use reminders, allow notifications for Unmet in your browser's site settings, then come back here.",
+    remindersMobile: "Phone browsers can't show Unmet's reminders, so they aren't available here. They work in a computer browser.",
     remindersUnsupported: "This browser can't show notifications, so reminders aren't available here.",
     remindersApple: "On iPhone and iPad, Safari only shows website notifications for apps added to the Home Screen, through a push service Unmet doesn't use yet — so reminders won't appear there.",
     remindersLimitOpen: "Reminders only appear while Unmet is open in a browser tab (it can be in the background). If the tab or browser is closed, no reminder is sent.",
@@ -1088,6 +1091,8 @@ export const translations = {
     syncDeleted: "حُذفت النسخة المتزامنة. بياناتك على هذا الجهاز لم تتغير.",
     syncConflict: "رفع جهاز آخر بيانات أحدث إلى هذا الرمز. نزّلها أولًا، ثم ارفع تغييراتك.",
     syncRateLimited: "محاولات مزامنة كثيرة. انتظر قليلًا ثم حاول مرة أخرى.",
+    syncUnavailable: "المزامنة غير متاحة الآن. بياناتك ما زالت محفوظة على هذا الجهاز. لنقلها، استخدم التصدير والاستيراد أعلاه.",
+    syncCodeExpired: "انتهت صلاحية النسخة المحفوظة بهذا الرمز. بياناتك ما زالت على هذا الجهاز. أوقف المزامنة ثم احصل على رمز جديد.",
     syncNotFound: "لا توجد بيانات لهذا الرمز. تحقق منه وحاول مرة أخرى.",
     syncNotAutomaticNote: "هذه العملية ليست تلقائية — اضغط رفع بعد إجراء تغييرات هنا، وتنزيل على أجهزتك الأخرى لمواكبة التحديثات.",
 
@@ -1354,6 +1359,7 @@ export const translations = {
     remindersOffMsg: "التذكيرات متوقفة.",
     remindersNotAllowed: "تبقى التذكيرات متوقفة لأن المتصفح لم يحصل على الإذن.",
     remindersDenied: "الإشعارات محظورة لهذا الموقع. لاستخدام التذكيرات، اسمح بإشعارات أنمِت من إعدادات الموقع في متصفحك، ثم عُد إلى هنا.",
+    remindersMobile: "متصفحات الجوال لا تستطيع عرض تذكيرات أنمِت، لذا هي غير متاحة هنا. تعمل في متصفح الكمبيوتر.",
     remindersUnsupported: "لا يستطيع هذا المتصفح عرض الإشعارات، لذا التذكيرات غير متاحة هنا.",
     remindersApple: "على iPhone وiPad، لا يعرض Safari إشعارات المواقع إلا للتطبيقات المضافة إلى الشاشة الرئيسية، عبر خدمة إشعارات لا يستخدمها أنمِت بعد — لذا لن تظهر التذكيرات هناك.",
     remindersLimitOpen: "تظهر التذكيرات فقط عندما يكون أنمِت مفتوحًا في علامة تبويب (ولو في الخلفية). إذا أُغلقت علامة التبويب أو المتصفح، لن يُرسل أي تذكير.",

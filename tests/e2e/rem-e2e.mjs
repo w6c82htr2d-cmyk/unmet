@@ -100,6 +100,32 @@ const notes = (p) => p.evaluate(() => window.__notes || []);
 }
 
 {
+  // Android has the Notification object, but creating one throws without a service worker.
+  const ua = 'Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/130.0.0.0 Mobile Safari/537.36';
+  const { ctx, p } = await open({ ua, perm: 'granted' });
+  check('Android: no switch, says reminders are not available on phones', (await p.locator('#remindersToggle').count()) === 0 && (await p.locator('.reminders-card').textContent()).includes("Phone browsers can't show"));
+  check('Android: never asks for permission', (await p.evaluate(() => window.__asked)) === 0);
+  await ctx.close();
+}
+
+{
+  // Any other browser that refuses to create the notification: not recorded as sent.
+  const { ctx, p } = await open({ perm: 'granted', time: '2026-10-28T21:26:00+03:00' });
+  const refuse = `window.Notification = class { constructor() { throw new TypeError('Illegal constructor'); } static get permission() { return 'granted'; } };`;
+  await p.addInitScript(refuse);
+  await p.evaluate(refuse); // the page that is already open too, before reminders are switched on
+  await p.evaluate(() => {
+    localStorage.setItem('unmet_reminders', '{"enabled":true,"lead":5}');
+    const hs = JSON.parse(localStorage.getItem('unmet_habits')); hs.find((h) => h.id === 'h2').history = {};
+    localStorage.setItem('unmet_habits', JSON.stringify(hs));
+  });
+  await p.goto('http://localhost:8090/index.html#/', { waitUntil: 'networkidle' }); await p.reload(); await p.waitForTimeout(300);
+  const sent = await p.evaluate(() => localStorage.getItem('unmet_reminders_sent'));
+  check('A reminder that could not be shown is not marked as sent', sent === null, String(sent));
+  await ctx.close();
+}
+
+{
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ar' });
   await ctx.addInitScript(fake('default', 'granted'));
   const p = await ctx.newPage();

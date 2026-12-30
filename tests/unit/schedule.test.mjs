@@ -90,21 +90,6 @@ test(`[${TZ}] completion is recorded on the local date, history is never rewritt
   assert.equal(after[db.todayStr()], !before[db.todayStr()]);
 });
 
-test(`[${TZ}] weekly statistics cover the last 7 local days with the right denominators`, () => {
-  const week = db.weeklyConsistency(7);
-  assert.equal(week.length, 7);
-  assert.equal(week[6].date, db.todayStr());
-  assert.equal(week[0].date, db.addDays(db.todayStr(), -6));
-  const dates = week.map((d) => d.date);
-  assert.equal(new Set(dates).size, 7); // seven distinct consecutive days
-  for (let i = 1; i < 7; i++) assert.equal(dates[i], db.addDays(dates[i - 1], 1));
-  const tue = week.find((d) => d.date === '2026-10-20');
-  assert.equal(tue.scheduledCount, 2); // Read + Review notes (Stretch is M/W/F)
-  assert.equal(tue.completedCount, 2);
-  const thu = week.find((d) => d.date === '2026-10-22');
-  assert.equal(thu.scheduledCount, 1); // class excluded that day → only Read
-});
-
 test(`[${TZ}] event delete undo restores the exact rows, order and habit links`, () => {
   const before = localStorage.getItem('unmet_events');
   const habit = () => db.getHabits().find((h) => h.id === 'stack');

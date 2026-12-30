@@ -1,6 +1,6 @@
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
-import { getMorningEntry, saveMorningEntry, todayStr } from '../db.js';
+import { getMorningEntry, saveMorningEntry, priorityDone, todayStr } from '../db.js';
 import { navigate } from '../router.js';
 import { getDraft, saveDraft, clearDraft } from '../lib/journalDrafts.js';
 
@@ -8,6 +8,27 @@ const IMPORTANCE_LEVELS = ['high', 'medium', 'low'];
 
 let draft = null;
 let restored = false;
+
+// A priority was added on Home: put it in any half-written draft too, so saving that draft later
+// can't drop it.
+export function notePriorityAdded(text) {
+  const saved = getDraft('morning');
+  if (Array.isArray(saved)) {
+    const at = saved.findIndex((p) => !String(p?.text || '').trim());
+    if (at !== -1) { saved[at] = { ...saved[at], text }; saveDraft('morning', saved); }
+  }
+  draft = null;
+}
+
+// Ticks belong to the text they were given for: unchanged priorities stay done, new ones start open.
+function withDone(priorities) {
+  const before = getMorningEntry(todayStr())?.priorities || [];
+  return priorities.map((p, i) => {
+    const text = p.text.trim();
+    const at = before[i]?.text?.trim() === text ? i : before.findIndex((b) => b?.text?.trim() === text);
+    return { ...p, done: !!text && at !== -1 && priorityDone(todayStr(), at) === true };
+  });
+}
 
 function freshPriorities() {
   return [0, 1, 2].map(() => ({ text: '', importance: 'medium', minutes: '' }));
@@ -32,7 +53,7 @@ export function renderMorning(root) {
       </div>
       ${existing ? `<div class="label-sm">${t('alreadyLoggedMorning')}</div>` : ''}
       ${restored ? `<div class="draft-note" role="status">${t('draftRestored')}</div>` : ''}
-      <div style="font-size:12px; color:var(--text-muted);">${t('morningPrompt')}</div>
+      <div class="q-text">${t('morningPrompt')}</div>
 
       <div class="col" id="priorityList">
         ${draft.map((p, i) => priorityCard(p, i)).join('')}
@@ -62,7 +83,7 @@ export function renderMorning(root) {
   });
 
   root.querySelector('#saveBtn').addEventListener('click', () => {
-    saveMorningEntry(todayStr(), draft);
+    saveMorningEntry(todayStr(), withDone(draft));
     clearDraft('morning');
     draft = null;
     restored = false;
@@ -77,14 +98,13 @@ function priorityCard(p, i) {
         <div class="chip solid" style="min-width:20px; justify-content:center;">${i + 1}</div>
         <input class="field grow priority-text" data-i="${i}" placeholder="${t('priorityPlaceholder', { n: i + 1 })}" aria-label="${t('priorityPlaceholder', { n: i + 1 })}" value="${escapeAttr(p.text)}" />
       </div>
-      <div class="row between">
+      <div class="priority-opts">
         <div class="row" style="gap:4px;">
           ${IMPORTANCE_LEVELS.map((lvl) => `
             <button class="chip clickable importance-chip ${p.importance === lvl ? 'accent' : ''}" data-i="${i}" data-level="${lvl}" aria-pressed="${p.importance === lvl}">${t('tag' + capitalize(lvl))}</button>
           `).join('')}
         </div>
-        <span class="label-sm">${t('timeEstimate')}</span>
-        <input class="field priority-minutes" data-i="${i}" type="number" min="0" style="width:64px; padding:6px 8px;" placeholder="${t('timeEstimatePlaceholder')}" aria-label="${t('timeEstimatePlaceholder')}" value="${p.minutes || ''}" />
+        <input class="field priority-minutes" data-i="${i}" type="number" min="0" inputmode="numeric" placeholder="${t('minutesPlaceholder')}" aria-label="${t('timeEstimate')}" value="${p.minutes || ''}" />
       </div>
     </div>
   `;

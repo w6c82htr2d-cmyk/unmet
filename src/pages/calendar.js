@@ -3,7 +3,8 @@ import { icon } from '../icons.js';
 import {
   getEvents, addEvent, addEvents, removeEvent, removeEventSeries, updateEvent, updateEventSeries, updateEventOccurrence,
   removeEventOccurrence, eventsForDate, habitsForDate, todayStr, dayOfWeek, addDays, uid,
-  habitLinkedEventTitles, updateHabit, getCalendarView, setCalendarView, getHabits, hasRoutines,
+  habitLinkedEventTitles, updateHabit, getCalendarView, setCalendarView, getHabits,
+  getMorningEntry, priorityDone, setPriorityDone, toggleHabitForDate,
   snapshotEventSeries, restoreEventSeries, setRoutineDays,
 } from '../db.js';
 import { parseEventText } from '../lib/nlEvent.js';
@@ -11,7 +12,9 @@ import { showUndoToast } from '../lib/undoToast.js';
 import { weekdayKey } from '../lib/patterns.js';
 import { dateForDisplay } from '../lib/dates.js';
 import { navigate } from '../router.js';
-import { requestHabitEdit, requestAddHabit, consumePendingAddRoutine, consumePendingAddEvent } from '../lib/pendingEdit.js';
+import { checkRowHtml } from '../lib/dayRows.js';
+import { notePriorityTicked } from './journalEvening.js';
+import { requestHabitEdit, requestAddHabit, consumePendingAddRoutine, consumePendingAddEvent, consumePendingCalendarDate } from '../lib/pendingEdit.js';
 
 const HOUR_START = 6;
 const HOUR_END = 23;
@@ -39,7 +42,6 @@ let editingEvent = null; // { event, scope: 'occurrence' | 'series' }
 let pointerBusy = false; // true while a create/reschedule drag session is active anywhere on the grid
 let routineSuccessEventIds = null; // set right after a routine is created → "Your routine is set!"
 let routineSuccessTitle = '';
-let dismissedHabitNudge = false; // "Maybe later" on the routine->habit nudge, for this session only
 let addMenuOpen = false;
 let nlText = ''; // plain-language entry ("Classes every Sun, Tue, Thu 8–11am")
 let nlResult = null; // its parsed preview, shown for confirmation before anything is saved
@@ -225,12 +227,17 @@ function weekViewHtml(days) {
 // building a habit around it; otherwise first-time users are guided until they have a habit.
 function guidancePhase() {
   if (routineSuccessEventIds) return 'success';
-  if (getHabits().length > 0) return null;
-  if (!hasRoutines()) return 'routine';
-  return 'habit';
+  // One short pointer while the calendar is empty; habits are optional, so they are never pushed.
+  return getHabits().length || getEvents().length ? null : 'routine';
 }
 
 function consumeHandOffs() {
+  const day = consumePendingCalendarDate();
+  if (day) {
+    selectedDate = day;
+    weekStart = startOfWeek(day);
+    showForm = false;
+  }
   const routine = consumePendingAddRoutine();
   if (routine) {
     formType = 'weekly';
@@ -249,7 +256,7 @@ function consumeHandOffs() {
     const minutes = Math.min(240, Math.max(15, Math.round(Number(ev.minutes) || 30)));
     formType = 'once';
     selectedWeekdays = [];
-    formDraft = { title: ev.title || '', date: todayStr(), start: fromMinutes(startMin), end: fromMinutes(Math.min(startMin + minutes, 24 * 60 - 1)) };
+    formDraft = { title: ev.title || '', date: ev.date || todayStr(), start: fromMinutes(startMin), end: fromMinutes(Math.min(startMin + minutes, 24 * 60 - 1)) };
     editingEvent = null;
     nlResult = null;
     addMenuOpen = false;
@@ -297,7 +304,6 @@ export function renderCalendar(root) {
 
       <div class="cal-actions">
         <button class="btn primary grow" id="addMenuBtn" aria-expanded="${addMenuOpen}">${icon.plus} ${t('addToCalendar')}</button>
-        <button class="btn secondary grow" id="addHabitQuickBtn">${icon.plus} ${t('addHabitBtn')}</button>
       </div>
       ${addMenuOpen ? addMenuHtml() : ''}
       ${nlResult ? nlPreviewHtml(nlResult) : ''}
@@ -328,7 +334,7 @@ export function renderCalendar(root) {
           <div class="row" style="gap:5px;"><span class="legend-dot habit"></span><span class="label-sm">${t('legendHabit')}</span></div>
         </div>` : ''}
 
-      ${viewMode === 'agenda' ? agendaHtml(rows) : viewMode === 'day' ? dayViewHtml(rows) : weekViewHtml(days)}
+      ${viewMode === 'agenda' ? anytimeHtml() + agendaHtml(rows) : viewMode === 'day' ? dayViewHtml(rows) : weekViewHtml(days)}
 
       ${routineListHtml()}
     </div>
@@ -383,14 +389,9 @@ export function renderCalendar(root) {
     renderCalendar(root);
     if (addMenuOpen) root.querySelector('#nlInput')?.focus();
   });
-  root.querySelector('#addHabitQuickBtn').addEventListener('click', () => {
-    requestAddHabit([]);
-    navigate('/');
-  });
-
   if (viewMode === 'day') wireDayColumn(root);
   else if (viewMode === 'week') wireWeekView(root, days);
-  else wireAgenda(root, rows);
+  else { wireAgenda(root, rows); wireAnytime(root); }
 
   wireGuidanceCard(root);
   wireAddMenu(root);
@@ -432,6 +433,10 @@ function addMenuHtml() {
           <span class="ac-icon" aria-hidden="true">${icon.calendar}</span>
           <span class="ac-text"><span class="ac-title">${t('addOnceChoice')}</span><span class="ac-sub">${t('addOnceChoiceSub')}</span></span>
         </button>
+        <button class="add-choice wide" id="addHabitQuickBtn">
+          <span class="ac-icon" aria-hidden="true">${icon.check}</span>
+          <span class="ac-text"><span class="ac-title">${t('addHabitBtn')}</span><span class="ac-sub">${t('addHabitChoiceSub')}</span></span>
+        </button>
       </div>
     </div>
   `;
@@ -448,6 +453,11 @@ function wireAddMenu(root) {
     addMenuOpen = false;
     renderCalendar(root);
     requestAnimationFrame(() => root.querySelector('.nl-preview')?.focus());
+  });
+  root.querySelector('#addHabitQuickBtn').addEventListener('click', () => {
+    addMenuOpen = false;
+    requestAddHabit([]);
+    navigate('/');
   });
   root.querySelector('#addRoutineQuickBtn').addEventListener('click', () => openRoutineForm(root));
   root.querySelector('#addEventBtn').addEventListener('click', () => {
@@ -557,10 +567,40 @@ function afterRoutineSaved(root, seriesId) {
   });
 }
 
+// ---------- Overview: priorities and habits without a set time come first ----------
+function anytimeHtml() {
+  const future = selectedDate > todayStr();
+  const rows = [
+    ...(getMorningEntry(selectedDate)?.priorities || []).map((p, i) => (p?.text?.trim()
+      ? checkRowHtml({ cls: 'priority-check', data: { i }, title: p.text.trim(), meta: t('rowPriority'), done: priorityDone(selectedDate, i) === true, disabled: future }) : '')),
+    ...habitsForDate(selectedDate).filter((h) => !h.resolvedTime)
+      .map((h) => checkRowHtml({ cls: 'anytime-habit', data: { id: h.id }, title: h.name, meta: t('legendHabit'), done: !!h.history[selectedDate], disabled: future })),
+  ].filter(Boolean);
+  return rows.length ? `<section class="anytime"><h2 class="section-title">${t('anytimeTitle')}</h2><div class="day-list">${rows.join('')}</div></section>` : '';
+}
+
+function wireAnytime(root) {
+  const date = selectedDate;
+  root.querySelectorAll('.priority-check').forEach((btn) => btn.addEventListener('click', () => {
+    const i = Number(btn.dataset.i);
+    const done = btn.getAttribute('aria-pressed') !== 'true';
+    setPriorityDone(date, i, done);
+    if (date === todayStr()) notePriorityTicked(i, done);
+    renderCalendar(root);
+    root.querySelector(`.priority-check[data-i="${i}"]`)?.focus({ preventScroll: true });
+  }));
+  root.querySelectorAll('.anytime-habit').forEach((btn) => btn.addEventListener('click', () => {
+    toggleHabitForDate(btn.dataset.id, date);
+    renderCalendar(root);
+    root.querySelector(`.anytime-habit[data-id="${btn.dataset.id}"]`)?.focus({ preventScroll: true });
+  }));
+}
+
 // ---------- Overview: the selected day as a simple chronological list ----------
 function agendaHtml(rows) {
   const items = [...rows].sort((a, b) => a.start.localeCompare(b.start) || (a.type === 'event' ? -1 : 1));
   if (!items.length) {
+    if (anytimeHtml()) return '';
     return `
       <div class="empty-state card compact agenda-empty">
         <div class="title">${t('agendaEmptyTitle')}</div>
@@ -634,40 +674,15 @@ function wireAgenda(root, rows) {
 
 // ---------- Guidance: "start with your routine" → "your routine is set" → build a habit ----------
 
-function stepsIndicatorHtml(currentStep) {
-  const steps = [
-    { n: 1, labelKey: 'stepRoutineLabel' },
-    { n: 2, labelKey: 'stepHabitLabel' },
-    { n: 3, labelKey: 'stepTrackLabel' },
-  ];
-  return `
-    <div class="steps-row">
-      ${steps.map((s) => `
-        <div class="step-item ${s.n === currentStep ? 'current' : ''} ${s.n < currentStep ? 'done' : ''}">
-          <div class="step-dot">${s.n < currentStep ? icon.check : s.n}</div>
-          <div class="step-label">${t(s.labelKey)}</div>
-        </div>
-      `).join('')}
-    </div>
-  `;
-}
-
 function guidanceCardHtml(phase) {
-  if (!phase) return '';
+  if (!phase || (phase === 'routine' && (addMenuOpen || showForm || nlResult))) return '';
 
   if (phase === 'routine') {
     return `
       <section class="card guidance-card" aria-labelledby="gcTitle">
-        ${stepsIndicatorHtml(1)}
         <h2 class="gc-title" id="gcTitle">${t('startRoutineTitle')}</h2>
         <div class="gc-body">${t('startRoutineBody')}</div>
-        <ul class="gc-examples">
-          <li>${t('routineExampleClasses')}</li>
-          <li>${t('routineExampleWork')}</li>
-          <li>${t('routineExampleOther')}</li>
-        </ul>
         <button class="btn primary" id="addRoutineBtn">${icon.plus} ${t('addRoutineBtn')}</button>
-        <p class="form-note">${t('routineOptionalNote')}</p>
       </section>
     `;
   }
@@ -675,7 +690,6 @@ function guidanceCardHtml(phase) {
   if (phase === 'success') {
     return `
       <section class="card guidance-card accent" aria-labelledby="gcTitle">
-        ${getHabits().length ? '' : stepsIndicatorHtml(2)}
         <h2 class="gc-title" id="gcTitle">${t('routineSuccessTitle')}</h2>
         <div class="gc-body">${routineSuccessTitle ? t('routineSuccessBody', { title: escapeHtml(routineSuccessTitle) }) : ''}</div>
         <div class="row" style="gap:8px; margin-top:10px;">
@@ -686,19 +700,7 @@ function guidanceCardHtml(phase) {
     `;
   }
 
-  if (dismissedHabitNudge) return '';
-
-  return `
-    <section class="card guidance-card" aria-labelledby="gcTitle">
-      ${stepsIndicatorHtml(2)}
-      <h2 class="gc-title" id="gcTitle">${t('readyForHabitTitle')}</h2>
-      <div class="gc-body">${t('readyForHabitBody')}</div>
-      <div class="row" style="gap:8px; margin-top:10px;">
-        <button class="btn primary grow" id="goAddHabitBtn">${t('addHabitBtn')}</button>
-        <button class="btn secondary grow" id="maybeLaterBtn">${t('maybeLaterBtn')}</button>
-      </div>
-    </section>
-  `;
+  return '';
 }
 
 function openRoutineForm(root) {
@@ -731,7 +733,6 @@ function wireGuidanceCard(root) {
   if (maybeLaterBtn) {
     maybeLaterBtn.addEventListener('click', () => {
       routineSuccessEventIds = null;
-      dismissedHabitNudge = true;
       renderCalendar(root);
     });
   }

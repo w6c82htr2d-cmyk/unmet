@@ -56,3 +56,16 @@ export function consumePendingAddEvent() {
   pendingAddEvent = null;
   return v;
 }
+
+// Tapping an event on Home opens the Calendar on that day.
+let pendingCalendarDate = null;
+
+export function requestCalendarDate(date) {
+  pendingCalendarDate = date;
+}
+
+export function consumePendingCalendarDate() {
+  const v = pendingCalendarDate;
+  pendingCalendarDate = null;
+  return v;
+}

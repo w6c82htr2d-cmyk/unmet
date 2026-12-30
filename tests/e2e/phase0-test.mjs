@@ -141,7 +141,7 @@ for (const [label, vp, lang] of [['desktop', { width: 1440, height: 900 }, 'en']
 }
 
 // ---- Bug 4: subtitle copy ----
-for (const [lang, expected] of [['en', 'Your routines and habits, hour by hour'], ['ar', 'روتينك وعاداتك، ساعة بساعة']]) {
+for (const [lang, expected] of [['en', 'Everything in your day, in order'], ['ar', 'كل ما في يومك، بالترتيب']]) {
   const p = await newPage({ width: 390, height: 844 });
   await p.goto(`${BASE}?r=calendar&theme=dark&lang=${lang}`, { waitUntil: 'networkidle' });
   await p.waitForTimeout(200);

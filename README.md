@@ -1,6 +1,6 @@
 # Unmet — Meet Your Unmet Potential
 
-A personalized habit-building web app, currently in beta. No login, no accounts and no payment
+A day planner that brings calendar, goals, journal and optional habits together, currently in beta. No login, no accounts and no payment
 screens: everything is stored locally in your browser, and every feature is free during beta.
 
 ## Run it locally
@@ -31,11 +31,13 @@ UTC, Asia/Riyadh, America/New_York and Asia/Tokyo. Date bugs only show up away f
 
 ## Features
 
+- Three circles on Home: Today, Consistency (7 days) and Momentum (30 days). `src/lib/circles.js` defines what counts
+- One list for the day: priorities, events, habits, goal steps and the evening reflection
 - Calendar with Day and Week views, weekly routines and one-time events
 - Habit stacking: build habits on top of existing routines
 - Morning intention, evening reflection and a free-form journal with voice dictation
 - AI "Turn into a plan" for free-form journal entries
-- Task Splitter (Eisenhower matrix)
+- Goals: big tasks split into small steps, rated by importance and urgency
 - Light/dark mode (dark by default for new users) and English/Arabic (RTL)
 
 ## The AI planning feature

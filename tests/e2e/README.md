@@ -20,9 +20,9 @@ the top of a script and the `executablePath`, or install Playwright locally.
 
 | Suite | Covers |
 |---|---|
-| `t1-e2e` | Home dashboard, check-off + undo, 3-question habit form, edit/delete |
+| `t1-e2e` | Home layout, check-off + undo, 3-question habit form, edit/delete |
 | `cal-e2e` | Calendar Overview, plain-language entry + confirm, routine form, day editing + undo, grouped lists |
-| `ob-e2e` | Onboarding: routine step (school/university/work), first habit, no duplicates |
+| `ob-e2e` | One-screen start, first priority, the three circles for new and existing people, day list, journals kept in step |
 | `ins-e2e` | Habit patterns: counts, confirm-before-change, dismiss, not-enough-history |
 | `week-e2e` | Your Week, Unmet: six slides, share PNG, not-enough state |
 | `split-e2e` | Task Splitter: AI steps (mocked), personalization, fallbacks, convert to habit/event/task |

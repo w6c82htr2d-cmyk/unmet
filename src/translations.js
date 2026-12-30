@@ -195,6 +195,7 @@ export const translations = {
     insightCta: "Let's fix it",
 
     tasksTitle: "Goals",
+    matrixTitle: "Importance × urgency",
     tasksSubtitle: "Write something big. Unmet turns it into small steps.",
     bigTaskLabel: "Your goal",
     bigTaskPlaceholder: "e.g. Improve my GPA",
@@ -855,6 +856,7 @@ export const translations = {
     insightCta: "لنصلح ذلك",
 
     tasksTitle: "الأهداف",
+    matrixTitle: "الأهمية × الإلحاح",
     tasksSubtitle: "اكتب شيئًا كبيرًا، ويحوّله أنمِت إلى خطوات صغيرة.",
     bigTaskLabel: "هدفك",
     bigTaskPlaceholder: "مثال: تحسين معدلي التراكمي",

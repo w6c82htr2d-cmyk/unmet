@@ -11,9 +11,12 @@ import { createHash } from 'node:crypto';
 const memory = new Map(); // key -> { count, resetAt }
 
 function redisConfig() {
-  const url = process.env.UPSTASH_REDIS_REST_URL;
-  const token = process.env.UPSTASH_REDIS_REST_TOKEN;
-  return url && token ? { url, token } : null;
+  // Vercel's Upstash integration adds KV_REST_API_*; a database linked by hand uses UPSTASH_*.
+  // Always a matching pair, never the address of one with the token of the other.
+  const { UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN, KV_REST_API_URL, KV_REST_API_TOKEN } = process.env;
+  if (UPSTASH_REDIS_REST_URL && UPSTASH_REDIS_REST_TOKEN) return { url: UPSTASH_REDIS_REST_URL, token: UPSTASH_REDIS_REST_TOKEN };
+  if (KV_REST_API_URL && KV_REST_API_TOKEN) return { url: KV_REST_API_URL, token: KV_REST_API_TOKEN };
+  return null;
 }
 
 export async function redisPipeline(commands) {

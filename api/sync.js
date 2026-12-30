@@ -4,8 +4,8 @@
 // src/db.js exportAll()).
 //
 // Storage: Upstash Redis, connected via Vercel's Storage/Marketplace tab.
-// That connection auto-injects UPSTASH_REDIS_REST_URL and
-// UPSTASH_REDIS_REST_TOKEN as environment variables. Uses Upstash's plain
+// That connection auto-injects KV_REST_API_URL and KV_REST_API_TOKEN
+// (UPSTASH_REDIS_REST_URL/_TOKEN work too). Uses Upstash's plain
 // REST API, so no extra npm package is needed.
 //
 // Anyone who has the code can read, overwrite or delete that data -- treat it

@@ -1,0 +1,20 @@
+1833:2026-12-31 08:20:23.464382+0000 App[13919:48892] [assertion] Error acquiring assertion: <Error Domain=RBSAssertionErrorDomain Code=2 "Specified target process 14756 does not exist" UserInfo={NSLocalizedFailureReason=Specified target process 14756 does not exist}>
+1834:2026-12-31 08:20:23.464739+0000 App[13919:46811] [ProcessSuspension] ProcessAssertion::remainingRunTimeInSeconds failed to get identifier for process with PID=0
+1835:2026-12-31 08:20:23.479256+0000 App[13919:48892] [ProcessSuspension] 0x110148300 - ProcessAssertion::acquireSync Failed to acquire RB2026-12-31 08:20:23.507046+0000 App[13919:46811] [Process] getNetworkProcessConnection: Failed to get connection to network process, will retry ...
+1836:S assertion 'XPCConnectionTerminationWatchdog' for process with PID=14756, error: (null)
+1837:2026-12-31 08:20:23.588436+0000 App[13919:48892] [assertion] Error acquiring assertion: <Error Domain=RBSAssertionErrorDomain Code=2 "Specified target process 14756 does not exist" UserInfo={NSLocalizedFailureReason=Specified target process 14756 does not exist}>
+1838:2026-12-31 08:20:23.592124+0000 App[13919:48892] [ProcessSuspension] 0x110180160 - ProcessAssertion::acquireSync Failed to acquire RBS assertion 'NetworkProcess Background Assertion' for process with PID=0, error: (null)
+2487:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:90: error: -[AppTests.AppTests testAppleOffersBothPlans] : XCTAssertEqual failed: ("0") is not equal to ("2") - prices: []
+2488:PRICES error: none []
+2489:Test Case '-[AppTests.AppTests testAppleOffersBothPlans]' failed (33.838 seconds).
+2505:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:43: error: -[AppTests.AppTests testBuyMonthly] : failed - timed out: two plans load
+2534:Test Case '-[AppTests.AppTests testBuyMonthly]' failed (46.555 seconds).
+3171:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' passed (24.010 seconds).
+3173:TOPBAR launch: 62 px from the app, bar padding 76px
+3500:TOPBAR reload: 62 px from the app, bar padding 76px
+3501:Test Case '-[AppTests.AppTests testPageKnowsTheRoomForTheClock]' passed (21.836 seconds).
+3510:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:43: error: -[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase] : failed - timed out: plans load
+3539:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' failed (45.820 seconds).
+3541:	 Executed 5 tests, with 2 tests skipped and 3 failures (0 unexpected) in 172.059 (172.071) seconds
+3543:	 Executed 5 tests, with 2 tests skipped and 3 failures (0 unexpected) in 172.059 (172.082) seconds
+3545:	 Executed 5 tests, with 2 tests skipped and 3 failures (0 unexpected) in 172.059 (172.084) seconds

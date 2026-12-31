@@ -231,13 +231,14 @@ labels may differ slightly from the names below.
 2. **Turn on email codes.** Go to Authentication → Sign In / Providers → Email:
    - Email provider **on**
    - "Confirm email" **on**
-   - **Email OTP length: 6**
+   - **Email OTP length: 6** (new projects may start at 8)
    - **Email OTP expiration: 600 seconds** (10 minutes)
-3. **Make the emails show the code.** Go to Authentication → Email Templates. Edit **both** "Confirm signup" (sent to new users) and "Magic Link" (sent to returning users):
+3. **Connect an email sender first.** Since June 2026, new Free projects can't edit email templates while they use Supabase's built-in sender, and that sender only reaches your Supabase team. In Resend, verify `getunmet.com` and create a key with sending access. Then go to Authentication → Emails → SMTP Settings and turn on custom SMTP:
+   - Sender `login@getunmet.com`, name `UNMET`, host `smtp.resend.com`, port `465`, username `resend`, password = the Resend key (paste it only there).
+4. **Make the emails show the code.** Go to Authentication → Emails → Templates. Edit **both** "Confirm sign up" (sent to new users) and "Magic link or OTP" (sent to returning users):
    - Replace the link with the code, e.g. *"Your UNMET code is **{{ .Token }}**. It expires in 10 minutes. If you didn't ask for it, you can ignore this email."*
    - Remove `{{ .ConfirmationURL }}`, because UNMET doesn't use links.
-4. **URL settings.** Under Authentication → URL Configuration, set the Site URL to your Vercel preview address. Codes don't need redirect URLs.
-5. **Email sending for testing.** The built-in sender is rate-limited and meant for testing. It may only deliver to the email addresses of your Supabase team members. Test with your own address, or invite test addresses to the project team. A custom email provider (e.g. Resend) is needed before real users.
+5. **URL settings.** Codes don't need redirect URLs, so nothing is required here.
 6. **Rate limits.** Keep Supabase's defaults under Authentication → Rate Limits. They limit code emails and verification attempts per IP. CAPTCHA (Attack Protection) can come later; it needs a security-policy change.
 7. **Copy the two public values.** From Project Settings → API Keys:
    - the **Project URL** (`https://<ref>.supabase.co`)

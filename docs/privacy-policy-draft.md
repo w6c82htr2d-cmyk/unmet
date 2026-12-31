@@ -55,7 +55,7 @@ When you choose "Turn into a plan" in the free-form journal:
 **AI Task Splitter.** When you choose "Break it down" in the Task Splitter:
 
 - **What we send:** the task text (up to 300 characters), the "what gets in the way" options you selected (if any), your optional note (up to 300 characters) and the app language. These go from your browser to our server function and then to **Anthropic**, which returns suggested steps.
-- **What we keep:** the same as AI planning above. Our server does not store the text, and our logs never include it. The steps are saved on your device. Your selected options and note are also remembered **on your device** for next time.
+- **What we keep:** the same as AI planning above. Our server does not store the text, and our logs never include it. The steps are saved on your device, and in your account if you're signed in (§4). Your selected options and note are also remembered **on your device** for next time.
 - **If it isn't available:** the app shows general starter steps created on your device, and nothing is sent.
 
 **Abuse prevention:** to limit misuse, our server counts AI requests per visitor, using a one-way
@@ -167,7 +167,7 @@ Contact: [public contact email]
 - [ ] Minimum age (18 suggested: under 18 is a minor in Saudi Arabia, and a guardian's verified consent would be needed)
 
 **Before launch, in the app**
-- [ ] The policy is published in Arabic and English at `/privacy`, and linked from the sign-in screen and Settings (PDPL Article 12: available *before* data is collected)
+- [ ] The policy is published in Arabic (`docs/privacy-policy-draft-ar.md`) and English at `/privacy`, and linked from the sign-in screen and Settings (PDPL Article 12: available *before* data is collected)
 - [ ] An unticked box when an account is created: over the minimum age, agrees to the policy, to syncing habits that may reveal health or religion, and to storage outside Saudi Arabia
 - [ ] Account deletion works
 - [ ] Every **[check ...]** above matches the finished version

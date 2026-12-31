@@ -67,7 +67,7 @@ jobs:
         if: always()
         run: |
           D="$RUNNER_TEMP/preview"; mkdir -p "$D"
-          for l in unit ui; do grep -vE "^objc" out/$l.log | grep -nE "error:|PRICES|PAY |Test Case .*(passed|failed)|Executed|Assertion|crash" | cut -c1-3000 | head -150 > "$D/$l-results.txt" || true; done
+          for l in unit ui; do grep -vE "^objc" out/$l.log | grep -nE "error:|PRICES|PAY |TOPBAR|Test Case .*(passed|failed)|Executed|Assertion|crash" | cut -c1-3000 | head -150 > "$D/$l-results.txt" || true; done
           grep -nE "error:" out/build.log | head -40 > "$D/build-errors.txt" || true
           sed -n '/SPRINGBOARD-TREE/,/END-TREE/p' out/ui.log | cut -c1-300 | head -300 > "$D/payment-sheet.txt" || true
           python3 - "$D" <<'EOF'

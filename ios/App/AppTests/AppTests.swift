@@ -60,6 +60,21 @@ final class AppTests: XCTestCase {
         try await js("document.querySelector('#plusBtn').click()")
     }
 
+    // Must hold after a reload too, which clears what the app had told the page.
+    func testPageKnowsTheRoomForTheClock() async throws {
+        try await openHome()
+        for step in ["launch", "reload"] {
+            let read = "parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--native-top'))"
+            try await wait("\(read) >= 20 && document.querySelector('.topbar')", "top room after \(step)")
+            let seen = try await js("return \(read) + ' px from the app, bar padding ' + getComputedStyle(document.querySelector('.topbar')).paddingTop")
+            print("TOPBAR \(step): \(seen ?? "-")")
+            if step == "launch" {
+                try await js("setTimeout(() => location.reload(), 0)")
+                try await Task.sleep(nanoseconds: 1_000_000_000)
+            }
+        }
+    }
+
     func testDataSurvivesLosingWebStorage() async throws {
         try await openHome()
         let file = FileManager.default.urls(for: .libraryDirectory, in: .userDomainMask)[0].appendingPathComponent("unmet-data.json")

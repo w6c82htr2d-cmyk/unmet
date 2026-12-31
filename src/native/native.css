@@ -1,9 +1,18 @@
 /* iPhone app only: room for the notch, no web-page gestures. */
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* --native-* come from CapacitorView.swift, because env() can stay 0 after a launch on iOS 27. */
+  --inset-top: max(env(safe-area-inset-top), var(--native-top, 0px));
+  --inset-bottom: max(env(safe-area-inset-bottom), var(--native-bottom, 0px));
+}
 body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
 button, .bottom-nav, .topbar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
-.topbar { padding-top: calc(14px + env(safe-area-inset-top)); }
-.onboard-wrap { padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+.topbar { padding-top: calc(14px + var(--inset-top)); }
+.bottom-nav { padding-bottom: calc(12px + var(--inset-bottom)); }
+.modal-sheet { padding-bottom: calc(18px + var(--inset-bottom)); }
+.undo-toast { bottom: calc(84px + var(--inset-bottom)); }
+.storage-warning { top: calc(12px + var(--inset-top)); }
+.onboard-wrap { padding-top: calc(18px + var(--inset-top)); padding-bottom: calc(18px + var(--inset-bottom)); }
 /* iOS zooms the page when a field's text is smaller than 16px. */
 input, textarea, select { font-size: 16px !important; }
 

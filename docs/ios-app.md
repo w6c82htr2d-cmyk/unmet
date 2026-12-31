@@ -39,8 +39,11 @@ and saves a recording, screenshots and results in `ios/preview/` on the branch (
 before merging) and logs as the `iphone-run-…` artifacts.
 
 Last full pass: iOS 26.2 on 2026-12-31 (plans, purchase, refund, restore, failed purchase, data put
-back, reminder with the app closed). GitHub's iOS 27 machines are often unavailable; there the app
-opened and showed the plans, but a purchase has not been completed yet.
+back, reminder with the app closed). On iOS 27 the
+tapping test completes a purchase too, but the in-app purchase tests get no products from the
+simulator's test store (cause not proven), and the reminder still has to pass there. One iOS 27
+launch drew the top bar under the clock because CSS `env(safe-area-inset-*)` stayed 0;
+`CapacitorView.swift` now sends the real values, and two tests guard it.
 
 ## Sending a beta to TestFlight
 1. App Store Connect: create the app with bundle ID `com.getunmet.app` (register the ID first under

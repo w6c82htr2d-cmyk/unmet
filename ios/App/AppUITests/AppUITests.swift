@@ -88,6 +88,21 @@ final class AppUITests: XCTestCase {
         shot("11-active")
     }
 
+    // On iOS 27 the top bar once opened underneath the clock, where Settings can't be tapped.
+    func testTopBarStaysBelowTheClock() throws {
+        for i in 1...6 {
+            if i > 1 { app.terminate(); app.launch() }
+            XCTAssertTrue(button("Settings").waitForExistence(timeout: 40), app.debugDescription)
+            pause(1)
+            let y = button("Settings").frame.minY
+            print("TOPBAR launch \(i): Settings starts at \(y)")
+            if y < 50 { shot("top-bar-under-clock") }
+            XCTAssertGreaterThanOrEqual(y, 50, "launch \(i)")
+        }
+        button("Settings").tap()
+        XCTAssertTrue(button("See plans").waitForExistence(timeout: 10), app.debugDescription)
+    }
+
     func testReminders() throws {
         XCTAssertTrue(button("Settings").waitForExistence(timeout: 40), app.debugDescription)
         button("Settings").tap()

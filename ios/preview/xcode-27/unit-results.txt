@@ -1,9 +1,11 @@
-1164:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:38: error: -[AppTests.AppTests testBuyMonthly] : failed - timed out: two plans load
-1193:Test Case '-[AppTests.AppTests testBuyMonthly]' failed (40.067 seconds).
-1195:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:38: error: -[AppTests.AppTests testDataSurvivesLosingWebStorage] : failed - timed out: app starts
-1224:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' failed (25.282 seconds).
-1226:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:38: error: -[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase] : failed - timed out: app starts
-1255:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' failed (25.278 seconds).
-1257:	 Executed 3 tests, with 3 tests skipped and 3 failures (0 unexpected) in 90.628 (90.633) seconds
-1259:	 Executed 3 tests, with 3 tests skipped and 3 failures (0 unexpected) in 90.628 (90.635) seconds
-1261:	 Executed 3 tests, with 3 tests skipped and 3 failures (0 unexpected) in 90.628 (90.639) seconds
+1742:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:75: error: -[AppTests.AppTests testAppleOffersBothPlans] : XCTAssertEqual failed: ("0") is not equal to ("2") - prices: []
+1743:PRICES error: none []
+1744:Test Case '-[AppTests.AppTests testAppleOffersBothPlans]' failed (32.990 seconds).
+1759:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:43: error: -[AppTests.AppTests testBuyMonthly] : failed - timed out: two plans load
+1788:Test Case '-[AppTests.AppTests testBuyMonthly]' failed (46.460 seconds).
+2425:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' passed (25.485 seconds).
+2434:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:43: error: -[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase] : failed - timed out: plans load
+2463:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' failed (45.933 seconds).
+2465:	 Executed 4 tests, with 2 tests skipped and 3 failures (0 unexpected) in 150.868 (150.880) seconds
+2467:	 Executed 4 tests, with 2 tests skipped and 3 failures (0 unexpected) in 150.868 (150.882) seconds
+2469:	 Executed 4 tests, with 2 tests skipped and 3 failures (0 unexpected) in 150.868 (150.891) seconds

@@ -1,8 +1,11 @@
-41:PRICES error: none ["unmet_plus_yearly SAR 149.99", "unmet_plus_monthly SAR 21.99"]
-42:Test Case '-[AppTests.AppTests testAppleOffersBothPlans]' passed (2.426 seconds).
-127:Test Case '-[AppTests.AppTests testBuyMonthly]' passed (10.361 seconds).
-154:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' passed (3.631 seconds).
-244:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' passed (1.597 seconds).
-246:	 Executed 4 tests, with 0 failures (0 unexpected) in 18.015 (18.020) seconds
-248:	 Executed 4 tests, with 0 failures (0 unexpected) in 18.015 (18.021) seconds
-250:	 Executed 4 tests, with 0 failures (0 unexpected) in 18.015 (18.023) seconds
+43:PRICES error: none ["unmet_plus_yearly SAR 149.99", "unmet_plus_monthly SAR 21.99"]
+44:Test Case '-[AppTests.AppTests testAppleOffersBothPlans]' passed (3.679 seconds).
+129:Test Case '-[AppTests.AppTests testBuyMonthly]' passed (17.340 seconds).
+156:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' passed (3.871 seconds).
+158:TOPBAR launch: 62 px from the app, bar padding 76px
+180:TOPBAR reload: 62 px from the app, bar padding 76px
+181:Test Case '-[AppTests.AppTests testPageKnowsTheRoomForTheClock]' passed (1.899 seconds).
+271:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' passed (1.795 seconds).
+273:	 Executed 5 tests, with 0 failures (0 unexpected) in 28.585 (28.598) seconds
+275:	 Executed 5 tests, with 0 failures (0 unexpected) in 28.585 (28.599) seconds
+277:	 Executed 5 tests, with 0 failures (0 unexpected) in 28.585 (28.600) seconds

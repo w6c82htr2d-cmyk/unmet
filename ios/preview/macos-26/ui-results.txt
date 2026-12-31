@@ -1,6 +1,14 @@
-187:Test Case '-[AppUITests.AppUITests testReminders]' passed (77.226 seconds).
-295:PAY error: none, tapped Subscribe in Application 'com.apple.springboard'
-309:Test Case '-[AppUITests.AppUITests testWalkthrough]' passed (66.097 seconds).
-311:	 Executed 2 tests, with 0 failures (0 unexpected) in 143.324 (143.330) seconds
-313:	 Executed 2 tests, with 0 failures (0 unexpected) in 143.324 (143.331) seconds
-315:	 Executed 2 tests, with 0 failures (0 unexpected) in 143.324 (143.343) seconds
+149:Test Case '-[AppUITests.AppUITests testReminders]' passed (79.188 seconds).
+164:TOPBAR launch 1: Settings starts at 76.0
+176:TOPBAR launch 2: Settings starts at 76.0
+188:TOPBAR launch 3: Settings starts at 76.0
+200:TOPBAR launch 4: Settings starts at 76.0
+212:TOPBAR launch 5: Settings starts at 76.0
+224:TOPBAR launch 6: Settings starts at 76.0
+235:Test Case '-[AppUITests.AppUITests testTopBarStaysBelowTheClock]' passed (73.739 seconds).
+346:PAY error: none, tapped Subscribe in Application 'com.apple.springboard'
+358:PAY error: none, tapped OK in Application 'com.apple.springboard'
+372:Test Case '-[AppUITests.AppUITests testWalkthrough]' passed (64.865 seconds).
+374:	 Executed 3 tests, with 0 failures (0 unexpected) in 217.792 (217.809) seconds
+376:	 Executed 3 tests, with 0 failures (0 unexpected) in 217.792 (217.811) seconds
+378:	 Executed 3 tests, with 0 failures (0 unexpected) in 217.792 (217.823) seconds

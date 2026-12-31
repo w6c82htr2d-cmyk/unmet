@@ -32,6 +32,7 @@ export function setTheme(theme) {
     // Applies for this visit even if it can't be remembered.
   }
   document.documentElement.setAttribute('data-theme', theme);
+  globalThis.dispatchEvent?.(new Event('unmet:preference'));
 }
 
 document.documentElement.setAttribute('data-theme', currentTheme);

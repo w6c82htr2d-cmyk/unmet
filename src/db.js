@@ -39,8 +39,15 @@ export function isStorageError(err) {
   return err?.name === 'StorageError';
 }
 
+// Account sync notes what each save changed (lib/cloudState.js). Null when accounts are off.
+let writeListener = null;
+export function setWriteListener(fn) {
+  writeListener = fn;
+}
+
 function write(key, value) {
   const json = JSON.stringify(value);
+  const before = writeListener ? read(key, null) : null;
   try {
     localStorage.setItem(key, json);
   } catch (err) {
@@ -49,6 +56,7 @@ function write(key, value) {
     }
     throw new StorageError(err);
   }
+  writeListener?.(key, before, value);
 }
 
 export function uid() {
@@ -741,7 +749,25 @@ export function restoreGoal({ goal, index }) {
   saveGoals(goals);
 }
 
+// Anything of the user's own on this device (preferences don't count).
+export function hasUserData() {
+  return !!getProfile() || [KEYS.habits, KEYS.events, KEYS.morning, KEYS.evening, KEYS.freeform, KEYS.goals]
+    .some((k) => Object.keys(read(k, null) || {}).length > 0);
+}
+
 // ---------- Export / Import / Reset ----------
+// While true, a save is a bulk replacement: records missing from it were not deleted by the user.
+let replacing = false;
+export const isReplacing = () => replacing;
+function asReplacement(change) {
+  replacing = true;
+  try {
+    change();
+  } finally {
+    replacing = false;
+  }
+}
+
 export function exportAll() {
   const data = {};
   Object.values(KEYS).forEach((k) => {
@@ -752,17 +778,17 @@ export function exportAll() {
 }
 
 export function importAll(data) {
-  Object.values(KEYS).forEach((k) => {
+  asReplacement(() => Object.values(KEYS).forEach((k) => {
     if (data[k] !== undefined) write(k, data[k]);
-  });
+  }));
 }
 
 // Full replacement (used to restore a backup): sections missing from `data` are cleared too.
 export function replaceAll(data) {
-  Object.values(KEYS).forEach((k) => {
+  asReplacement(() => Object.values(KEYS).forEach((k) => {
     if (data[k] !== undefined) write(k, data[k]);
     else localStorage.removeItem(k);
-  });
+  }));
 }
 
 // "Reset all data" removes everything UNMET keeps in this browser — including the local backup

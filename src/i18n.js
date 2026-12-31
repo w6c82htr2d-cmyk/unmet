@@ -15,6 +15,7 @@ export function setLang(lang) {
     // Applies for this visit even if it can't be remembered.
   }
   applyDocAttrs();
+  globalThis.dispatchEvent?.(new Event('unmet:preference'));
 }
 
 export function applyDocAttrs() {

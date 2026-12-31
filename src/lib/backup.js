@@ -20,7 +20,7 @@ const isId = (v) => typeof v === 'string' && ID_RE.test(v);
 const isOptId = (v) => v === undefined || v === null || isId(v);
 const isOptDate = (v) => v === undefined || v === null || isDateStr(v);
 
-function validHabit(h) {
+export function validHabit(h) {
   return isObj(h) && isId(h.id) && isStr(h.name, 500)
     && (h.history === undefined || (isObj(h.history) && Object.entries(h.history).every(([k, v]) => isDateStr(k) && (v === null || ['boolean', 'number'].includes(typeof v)))))
     && (h.scheduleType === undefined || h.scheduleType === 'independent' || h.scheduleType === 'stacked')
@@ -32,7 +32,7 @@ function validHabit(h) {
     && (h.remind === undefined || typeof h.remind === 'boolean');
 }
 
-function validEvent(e) {
+export function validEvent(e) {
   return isObj(e) && isId(e.id) && isOptId(e.seriesId) && isStr(e.title, 500)
     && (e.type === 'once' || e.type === 'weekly')
     && isStr(e.start, 5) && TIME_RE.test(e.start) && isStr(e.end, 5) && TIME_RE.test(e.end)
@@ -46,7 +46,7 @@ const validDateMap = (m) => isObj(m) && Object.entries(m).every(([k, v]) => isDa
 const validPlan = (p) => p === null || p === undefined
   || (isObj(p) && Array.isArray(p.goals) && p.goals.every((g) => isObj(g) && isStr(g.text, 2000) && (g.firstStep === undefined || isObj(g.firstStep))));
 const validFreeform = (f) => isObj(f) && isId(f.id) && isStr(f.text) && validPlan(f.plan);
-const validGoal = (g) => isObj(g) && isId(g.id) && isStr(g.text, 2000)
+export const validGoal = (g) => isObj(g) && isId(g.id) && isStr(g.text, 2000)
   && Array.isArray(g.subtasks) && g.subtasks.every((s) => isObj(s) && isId(s.id) && isStr(s.text, 2000));
 const validProfile = (p) => p === null || (isObj(p) && isOptStr(p.firstName, 100)
   && (p.goalTracks === undefined || (Array.isArray(p.goalTracks) && p.goalTracks.every(isId))));

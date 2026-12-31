@@ -1,0 +1,16 @@
+146:Test Case '-[AppUITests.AppUITests testReminders]' passed (61.827 seconds).
+164:TOPBAR launch 1: Settings starts at 76.0
+176:TOPBAR launch 2: Settings starts at 76.0
+188:TOPBAR launch 3: Settings starts at 76.0
+200:TOPBAR launch 4: Settings starts at 76.0
+212:TOPBAR launch 5: Settings starts at 76.0
+224:TOPBAR launch 6: Settings starts at 76.0
+235:Test Case '-[AppUITests.AppUITests testTopBarStaysBelowTheClock]' passed (69.252 seconds).
+344:PAY error: none, tapped Subscribe in Application 'com.apple.springboard'
+356:PAY error: none, tapped OK in Application 'com.apple.springboard'
+487:/Users/runner/work/unmet/unmet/ios/App/AppUITests/AppUITests.swift:87: error: -[AppUITests.AppUITests testWalkthrough] : XCTAssertTrue failed - Optional(Attributes: Application, 0x1061690e0, pid: 15901, label: 'Unmet'
+558:Test Case '-[AppUITests.AppUITests testWalkthrough]' failed (100.706 seconds).
+564:Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
+570:	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
+572:	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.001) seconds
+574:	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.002) seconds

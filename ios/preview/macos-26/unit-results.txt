@@ -1,0 +1,11 @@
+40:PRICES error: none ["unmet_plus_yearly SAR 149.99", "unmet_plus_monthly SAR 21.99"]
+41:Test Case '-[AppTests.AppTests testAppleOffersBothPlans]' passed (2.874 seconds).
+126:Test Case '-[AppTests.AppTests testBuyMonthly]' passed (7.536 seconds).
+153:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' passed (3.960 seconds).
+155:TOPBAR launch: 62 px from the app, bar padding 76px
+177:TOPBAR reload: 62 px from the app, bar padding 76px
+178:Test Case '-[AppTests.AppTests testPageKnowsTheRoomForTheClock]' passed (2.368 seconds).
+268:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' passed (2.000 seconds).
+270:	 Executed 5 tests, with 0 failures (0 unexpected) in 18.738 (18.744) seconds
+272:	 Executed 5 tests, with 0 failures (0 unexpected) in 18.738 (18.744) seconds
+274:	 Executed 5 tests, with 0 failures (0 unexpected) in 18.738 (18.746) seconds

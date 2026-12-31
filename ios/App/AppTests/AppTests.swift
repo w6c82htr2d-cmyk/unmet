@@ -1,3 +1,4 @@
+import StoreKit
 import StoreKitTest
 import WebKit
 import XCTest
@@ -40,7 +41,8 @@ final class AppTests: XCTestCase {
     }
 
     private func openHome() async throws {
-        try await wait("document.querySelector('#nameInput, .circles')", "app starts")
+        try await wait("document.querySelector('#nameForm, .bottom-nav')", "app starts")
+        try await js("if (document.querySelector('.bottom-nav')) location.hash = '#/'")
         try await js("""
             const input = document.querySelector('#nameForm #nameInput');
             if (input) { input.value = 'Test'; document.querySelector('#startBtn').click(); }
@@ -62,6 +64,12 @@ final class AppTests: XCTestCase {
         try await js("localStorage.removeItem('unmet_profile'); setTimeout(() => location.reload(), 0)")
         try await Task.sleep(nanoseconds: 1_000_000_000)
         try await wait("document.querySelector('.circles') && localStorage.getItem('unmet_profile')", "data is put back")
+    }
+
+    func testAppleOffersBothPlans() async throws {
+        let products = try await Product.products(for: ["unmet_plus_monthly", "unmet_plus_yearly"])
+        XCTAssertEqual(products.map(\.displayPrice).count, 2, "prices: \(products.map(\.displayPrice))")
+        print("PRICES error: none \(products.map { "\($0.id) \($0.displayPrice)" })")
     }
 
     func testBuyMonthly() async throws {

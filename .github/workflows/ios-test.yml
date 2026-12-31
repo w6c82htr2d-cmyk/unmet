@@ -36,10 +36,11 @@ jobs:
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
           mkdir -p out
+      # Signed for this Mac only ("-"): Apple's StoreKit test server ignores unsigned apps.
       - name: Build
         run: |
           set -o pipefail
-          xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$UDID" -derivedDataPath build CODE_SIGNING_ALLOWED=NO 2>&1 | tee out/build.log | grep -E "error:|warning: .*App/|BUILD|TEST BUILD" 
+          xcodebuild build-for-testing -project ios/App/App.xcodeproj -scheme App -destination "id=$UDID" -derivedDataPath build CODE_SIGN_IDENTITY=- 2>&1 | tee out/build.log | grep -E "error:|warning: .*App/|BUILD|TEST BUILD" 
       - name: Test inside the app
         run: |
           set -o pipefail
@@ -63,7 +64,7 @@ jobs:
         if: always()
         run: |
           D="$RUNNER_TEMP/preview"; mkdir -p "$D"
-          for l in unit ui; do grep -nE "error:|Test Case .*(passed|failed)|Executed|Assertion|crash" out/$l.log | cut -c1-3000 | head -150 > "$D/$l-results.txt" || true; done
+          for l in unit ui; do grep -vE "^objc" out/$l.log | grep -nE "error:|PRICES|Test Case .*(passed|failed)|Executed|Assertion|crash" | cut -c1-3000 | head -150 > "$D/$l-results.txt" || true; done
           grep -nE "error:" out/build.log | head -40 > "$D/build-errors.txt" || true
           sed -n '/SPRINGBOARD-TREE/,/END-TREE/p' out/ui.log | cut -c1-300 | head -300 > "$D/payment-sheet.txt" || true
           python3 - "$D" <<'EOF'

@@ -80,10 +80,11 @@ final class AppUITests: XCTestCase {
     func testReminders() throws {
         XCTAssertTrue(button("Settings").waitForExistence(timeout: 40), app.debugDescription)
         button("Settings").tap()
-        let toggle = app.webViews.switches.firstMatch.exists ? app.webViews.switches.firstMatch : app.webViews.checkBoxes.firstMatch
+        let toggle = app.webViews.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'Remind me about my habits' AND (elementType == %d OR elementType == %d)", XCUIElement.ElementType.switch.rawValue, XCUIElement.ElementType.checkBox.rawValue)).firstMatch
         XCTAssertTrue(toggle.waitForExistence(timeout: 10), app.debugDescription)
-        for _ in 0..<8 where !toggle.isHittable { app.swipeUp() }
-        app.swipeUp()
+        // Clear of the bottom bar, not just on screen.
+        for _ in 0..<8 where toggle.frame.maxY > app.frame.height * 0.75 { app.swipeUp(velocity: .slow); pause(1) }
+        shot("11b-reminders")
         toggle.tap()
         let allow = springboard.buttons["Allow"]
         XCTAssertTrue(allow.waitForExistence(timeout: 10), "no permission question")

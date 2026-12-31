@@ -1,9 +1,0 @@
-82:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:38: error: -[AppTests.AppTests testBuyMonthly] : failed - timed out: two plans load
-109:Test Case '-[AppTests.AppTests testBuyMonthly]' failed (39.030 seconds).
-115:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:38: error: -[AppTests.AppTests testDataSurvivesLosingWebStorage] : failed - timed out: app starts
-142:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' failed (25.129 seconds).
-148:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:38: error: -[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase] : failed - timed out: app starts
-175:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' failed (25.238 seconds).
-177:	 Executed 3 tests, with 3 tests skipped and 3 failures (0 unexpected) in 89.397 (89.400) seconds
-179:	 Executed 3 tests, with 3 tests skipped and 3 failures (0 unexpected) in 89.397 (89.401) seconds
-181:	 Executed 3 tests, with 3 tests skipped and 3 failures (0 unexpected) in 89.397 (89.402) seconds

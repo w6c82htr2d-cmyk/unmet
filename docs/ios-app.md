@@ -46,6 +46,11 @@ are not confirmed there: the in-app purchase tests get no products from that sim
 `env(safe-area-inset-*)` stayed 0; `CapacitorView.swift` now sends the real values, and two tests
 guard it (six launches in a row pass on both systems).
 
+## Trying the app in a browser
+Every Vercel preview of a branch with this code also has the app's screens at `/app` (sign in to
+Vercel to open it). It is the app build with a pretend store (`src/native/trialPurchases.js`): no
+Apple payment, no dependable reminders, and data stays in that browser. Never built for production.
+
 ## Sending a beta to TestFlight
 1. App Store Connect: create the app with bundle ID `com.getunmet.app` (register the ID first under
    Certificates, Identifiers & Profiles) and the two products above.

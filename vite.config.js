@@ -1,4 +1,5 @@
-import { defineConfig, loadEnv } from 'vite';
+import { build, defineConfig, loadEnv } from 'vite';
+import { fileURLToPath } from 'node:url';
 import { readFileSync } from 'node:fs';
 import { readConfig } from './src/lib/supabaseConfig.js';
 
@@ -26,7 +27,7 @@ function supabaseGuard(mode) {
 
 // The Friends screens only have sample people until accounts and sync exist. They are built for the
 // dev server, test builds and Vercel previews, never for production or a plain `vite build`.
-const friendsPreview = (mode) => mode === 'development' || mode === 'test' || process.env.VERCEL_ENV === 'preview';
+const friendsPreview = (mode) => mode !== 'trial' && mode !== 'ios' && (mode === 'development' || mode === 'test' || process.env.VERCEL_ENV === 'preview');
 
 // The app works offline and contacts no third party on launch: fonts are bundled (native/setup.js)
 // instead of loaded from Google, and the page carries its own security policy, since vercel.json's
@@ -61,14 +62,30 @@ function withoutNative() {
   };
 }
 
+// Vercel previews also carry the iPhone app's screens at /app/, to try them without a phone build
+// ("trial" mode: the app's code with a pretend store). Never in production or a plain `vite build`.
+function appTrial() {
+  return {
+    name: 'unmet-app-trial',
+    async closeBundle() {
+      if (process.env.VERCEL_ENV === 'preview') await build({ mode: 'trial' });
+    },
+  };
+}
+
+const isApp = (mode) => mode === 'ios' || mode === 'trial';
+
 export default defineConfig(({ mode }) => ({
   define: {
     __FRIENDS_PREVIEW__: JSON.stringify(friendsPreview(mode)),
-    __IOS_APP__: JSON.stringify(mode === 'ios'), // `npm run build:ios`: the web part of the iPhone app
+    __APP_TRIAL__: JSON.stringify(mode === 'trial'),
+    __IOS_APP__: JSON.stringify(isApp(mode)), // `npm run build:ios`: the web part of the iPhone app
   },
-  build: mode === 'ios' ? { outDir: 'dist-ios' } : {},
+  base: mode === 'trial' ? '/app/' : '/',
+  build: mode === 'ios' ? { outDir: 'dist-ios' } : mode === 'trial' ? { outDir: 'dist/app', assetsInlineLimit: 0 } : {},
+  resolve: mode === 'trial' ? { alias: { '@capgo/native-purchases': fileURLToPath(new URL('./src/native/trialPurchases.js', import.meta.url)) } } : {},
   server: {
     port: 5173,
   },
-  plugins: [supabaseGuard(mode), mode === 'ios' ? iosHtml() : withoutNative()],
+  plugins: [supabaseGuard(mode), ...(isApp(mode) ? [iosHtml()] : [withoutNative(), appTrial()])],
 }));

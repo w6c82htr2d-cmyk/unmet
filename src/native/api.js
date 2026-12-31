@@ -2,6 +2,7 @@
 // app's pages aren't on getunmet.com. Text is only sent after the person agreed to it once.
 import { CapacitorHttp } from '@capacitor/core';
 import { t } from '../i18n.js';
+import { APP_TRIAL } from './config.js';
 
 const API_ORIGIN = 'https://www.getunmet.com';
 const CONSENT_KEY = 'unmet_ai_consent';
@@ -16,6 +17,8 @@ function agreed() {
 // Same shape as the parts of a fetch Response that the callers use.
 export async function postJson(path, body) {
   if (!agreed()) return { ok: false, status: 0, declined: true, json: async () => null };
+  // A browser only lets the trial call its own address.
+  if (APP_TRIAL) return fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const res = await CapacitorHttp.post({
     url: API_ORIGIN + path,
     headers: { 'Content-Type': 'application/json' },

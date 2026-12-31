@@ -4,7 +4,7 @@ import { icon } from '../icons.js';
 import { navigate, currentPath } from '../router.js';
 import { escapeHtml } from '../lib/dayRows.js';
 import { loadPlans, buy, restore, manage, getEntitlement, onEntitlementChange } from './purchases.js';
-import { APP_BETA, PRIVACY_URL, TERMS_URL } from './config.js';
+import { APP_BETA, APP_TRIAL, PRIVACY_URL, TERMS_URL } from './config.js';
 
 let plans = null; // null = loading, {} = unavailable
 let chosen = 'yearly';
@@ -75,7 +75,7 @@ function render() {
         <p>${t('plusSub')}</p>
       </div>
       <ul class="plus-list">${['plusF1', 'plusF2', 'plusF3', 'plusF4'].map((k) => `<li>${t(k)}</li>`).join('')}</ul>
-      ${APP_BETA ? `<p class="form-note plus-beta">${t('plusBeta')}</p>` : ''}
+      ${APP_BETA ? `<p class="form-note plus-beta">${t(APP_TRIAL ? 'plusTrial' : 'plusBeta')}</p>` : ''}
       ${message ? `<p class="auth-notice" role="status" id="plusMessage">${t(message)}</p>` : ''}
       ${active ? activeHtml(active) : plansHtml()}
       <button class="btn ghost" id="plusRestore" ${busy ? 'disabled' : ''}>${t('plusRestore')}</button>

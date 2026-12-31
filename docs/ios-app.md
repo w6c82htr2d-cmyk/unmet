@@ -35,7 +35,12 @@ load in TestFlight only when the Paid Apps Agreement, bank and tax details are a
 
 ## Tests
 `.github/workflows/ios-test.yml` builds the app on a Mac at GitHub, runs it on a simulated iPhone,
-and saves a recording, screenshots and logs as the `iphone-run-…` artifacts.
+and saves a recording, screenshots and results in `ios/preview/` on the branch (delete that folder
+before merging) and logs as the `iphone-run-…` artifacts.
+
+Last full pass: iOS 26.2 on 2026-12-31 (plans, purchase, refund, restore, failed purchase, data put
+back, reminder with the app closed). GitHub's iOS 27 machines are often unavailable; there the app
+opened and showed the plans, but a purchase has not been completed yet.
 
 ## Sending a beta to TestFlight
 1. App Store Connect: create the app with bundle ID `com.getunmet.app` (register the ID first under

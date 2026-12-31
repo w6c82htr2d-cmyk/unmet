@@ -65,6 +65,7 @@ the current data is saved as a backup that can be restored.
 
 ## Planning documents
 
+- `docs/ios-app.md`: the iPhone app, its tests and how to send a beta
 - `docs/product-plan.md`: product audit and phased plan
 - `docs/security-audit.md`: security, privacy and reliability findings
 - `docs/auth-architecture.md`: proposed accounts, sync and migration design (not implemented)

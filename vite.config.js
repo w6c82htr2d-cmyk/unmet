@@ -15,7 +15,7 @@ function supabaseGuard(mode) {
       const cfg = readConfig(env);
       if (!cfg.enabled) this.error(`Supabase settings rejected (${cfg.reason}). Use the project URL and its publishable/anon key — never a secret key.`);
       // vercel.json headers only apply to deployed builds; local test builds and the dev server skip this.
-      if (mode === 'test' || mode === 'development') return;
+      if (mode === 'test' || mode === 'development' || mode === 'ios') return; // the app has its own policy (iosHtml)
       const csp = JSON.parse(readFileSync('vercel.json', 'utf8')).headers
         .flatMap((h) => h.headers).find((h) => h.key === 'Content-Security-Policy')?.value || '';
       const connect = (csp.match(/connect-src ([^;]*)/) || [])[1]?.split(/\s+/) || [];

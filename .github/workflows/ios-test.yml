@@ -3,9 +3,9 @@ name: iPhone app tests
 on:
   push:
     branches: ['claude/**']
-    paths: ['ios/**', 'src/**', 'public/**', 'tests/ios/**', 'index.html', 'vite.config.js', 'capacitor.config.json', 'package-lock.json', '.github/workflows/ios-test.yml']
+    paths: ['ios/App/**', 'src/**', 'public/**', 'tests/ios/**', 'index.html', 'vite.config.js', 'capacitor.config.json', 'package-lock.json', '.github/workflows/ios-test.yml']
 permissions:
-  contents: read
+  contents: write # saves screenshots and the recording under ios/preview on this same branch
 concurrency:
   group: ios-test-${{ github.ref }}
   cancel-in-progress: true
@@ -59,6 +59,34 @@ jobs:
           kill -INT $REC; wait $REC || true
           xcrun xcresulttool export attachments --path out/ui.xcresult --output-path out/shots || true
           exit $CODE
+      - name: Save what the simulator showed
+        if: always()
+        run: |
+          D="$RUNNER_TEMP/preview"; mkdir -p "$D"
+          for l in unit ui; do grep -nE "error:|Test Case .*(passed|failed)|Executed|Assertion|crash" out/$l.log | cut -c1-3000 | head -150 > "$D/$l-results.txt" || true; done
+          grep -nE "error:" out/build.log | head -40 > "$D/build-errors.txt" || true
+          sed -n '/SPRINGBOARD-TREE/,/END-TREE/p' out/ui.log | cut -c1-300 | head -300 > "$D/payment-sheet.txt" || true
+          python3 - "$D" <<'EOF'
+          import json, os, subprocess, sys
+          out = sys.argv[1]
+          try: tests = json.load(open('out/shots/manifest.json'))
+          except Exception as e: print('no screenshots', e); tests = []
+          for t in tests:
+              for a in t.get('attachments', []):
+                  name = a.get('suggestedHumanReadableName', 'x').split('_')[0]
+                  src = os.path.join('out/shots', a['exportedFileName'])
+                  if src.lower().endswith(('.png', '.jpg', '.jpeg', '.heic')):
+                      subprocess.run(['sips', '-s', 'format', 'jpeg', '-s', 'formatOptions', '80', '-Z', '1600', src, '--out', f'{out}/{name}.jpg'], stdout=subprocess.DEVNULL)
+          EOF
+          [ -f out/walkthrough.mp4 ] && avconvert --source out/walkthrough.mp4 --output "$D/walkthrough.mp4" --preset Preset1280x720 --replace || true
+          ls -la "$D"
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for i in 1 2 3 4 5; do
+            git fetch -q --depth=1 origin "$GITHUB_REF_NAME" && git reset -q --hard FETCH_HEAD
+            rm -rf "ios/preview/${{ matrix.runner }}"; mkdir -p ios/preview; cp -R "$D" "ios/preview/${{ matrix.runner }}"
+            git add ios/preview && git commit -qm "Simulator results: ${{ matrix.runner }} [skip ci]" && git push -q origin "HEAD:$GITHUB_REF_NAME" && break
+            sleep 5
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:

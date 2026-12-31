@@ -151,6 +151,24 @@ begin
   r := t.try(format($q$insert into public.goals (user_id, id, text, client_updated_at, server_updated_at) values (%L, 'gT', 'clock test', now() + interval '3 years', '2000-01-01')$q$, a));
   r := t.val($q$select (client_updated_at < now() + interval '6 minutes' and server_updated_at > now() - interval '1 minute')::text from public.goals where id = 'gT'$q$);
   perform t.check('future client clocks are clamped; server time is set by the database', r = 'true', r);
+
+  -- Conflicts: the last edit wins, whatever order the devices upload in
+  r := t.try(format($q$insert into public.profiles (user_id, first_name, client_updated_at) values (%L, 'Alia', '2020-01-01') on conflict (user_id) do update set first_name = excluded.first_name, client_updated_at = excluded.client_updated_at$q$, a));
+  r := t.val('select first_name from public.profiles');
+  perform t.check('the first real profile replaces the empty one, even from a slow clock', r = 'Alia', r);
+  r := t.try(format($q$insert into public.goals (user_id, id, text, client_updated_at) values (%L, 'gC', 'newer', '2026-10-02')$q$, a));
+  r := t.try(format($q$insert into public.goals (user_id, id, text, client_updated_at) values (%L, 'gC', 'older', '2026-10-01') on conflict (user_id, id) do update set text = excluded.text, client_updated_at = excluded.client_updated_at$q$, a));
+  perform t.check('an older edit is skipped without an error', r = 'ok:0', r);
+  r := t.val($q$select text from public.goals where id = 'gC'$q$);
+  perform t.check('an older edit does not replace a newer one', r = 'newer', r);
+  r := t.try(format($q$insert into public.goals (user_id, id, text, deleted_at, client_updated_at) values (%L, 'gC', 'x', now(), '2026-10-01') on conflict (user_id, id) do update set deleted_at = excluded.deleted_at, client_updated_at = excluded.client_updated_at$q$, a));
+  r := t.val($q$select (deleted_at is null)::text from public.goals where id = 'gC'$q$);
+  perform t.check('an older deletion does not remove a newer edit', r = 'true', r);
+  r := t.try(format($q$insert into public.goals (user_id, id, text, client_updated_at) values (%L, 'gC', 'newer', '2026-10-02') on conflict (user_id, id) do update set text = excluded.text, client_updated_at = excluded.client_updated_at$q$, a));
+  perform t.check('repeating the same upload is accepted', r = 'ok:1', r);
+  r := t.try(format($q$insert into public.goals (user_id, id, text, client_updated_at) values (%L, 'gC', 'newest', '2026-10-03') on conflict (user_id, id) do update set text = excluded.text, client_updated_at = excluded.client_updated_at$q$, a));
+  r := t.val($q$select text from public.goals where id = 'gC'$q$);
+  perform t.check('a newer edit replaces an older one', r = 'newest', r);
   reset role;
 
   -- ===== Signed-in role but no user in the token =====

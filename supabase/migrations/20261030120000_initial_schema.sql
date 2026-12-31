@@ -1,5 +1,5 @@
 -- UNMET initial schema: accounts, synced data and Row Level Security.
--- PREPARED, NOT APPLIED. Review docs/auth-architecture.md before running it against a project.
+-- Apply to a TEST project first. See docs/auth-architecture.md.
 --
 -- Principles
 --  * Every user-data row carries user_id, and RLS limits every table to (select auth.uid()) = user_id.
@@ -28,6 +28,12 @@ begin
   new.server_updated_at := now();
   if new.client_updated_at is null or new.client_updated_at > now() + interval '5 minutes' then
     new.client_updated_at := now();
+  end if;
+  -- Last edit wins: a device that was offline can't replace a newer change with its older one. The
+  -- write is skipped (no error, no row returned) and the device then pulls the newer version.
+  -- Equal times go through, so repeating an upload after a lost reply is harmless.
+  if tg_op = 'UPDATE' and new.client_updated_at < old.client_updated_at then
+    return null;
   end if;
   return new;
 end $$;
@@ -165,11 +171,12 @@ begin
 end $$;
 create trigger touch before insert or update on public.entitlements for each row execute function private.touch_entitlement();
 
--- New account: create its profile and a 'beta' entitlement row.
+-- New account: create its profile and a 'beta' entitlement row. The empty profile is dated 1970 so the
+-- first real one always counts as newer, even from a device whose clock is behind.
 create or replace function private.handle_new_user() returns trigger
 language plpgsql security definer set search_path = '' as $$
 begin
-  insert into public.profiles (user_id) values (new.id) on conflict do nothing;
+  insert into public.profiles (user_id, client_updated_at) values (new.id, 'epoch') on conflict do nothing;
   insert into public.entitlements (user_id) values (new.id) on conflict do nothing;
   return new;
 end $$;

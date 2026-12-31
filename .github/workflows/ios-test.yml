@@ -11,7 +11,12 @@ concurrency:
   cancel-in-progress: true
 jobs:
   simulator:
-    runs-on: xcode-27
+    # Two iPhone systems: iOS 27, and iOS 26 for people who haven't updated.
+    strategy:
+      fail-fast: false
+      matrix:
+        runner: [xcode-27, macos-26]
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     steps:
       - uses: actions/checkout@v4
@@ -57,7 +62,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone-run
+          name: iphone-run-${{ matrix.runner }}
           path: |
             out/*.log
             out/*.mp4

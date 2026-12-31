@@ -1,49 +1,42 @@
 # UNMET Privacy Policy: DRAFT FOR OWNER REVIEW
 
-> **Not published.** This draft describes how the current beta code handles data (as of
-> 2026-10-30). Items in **[brackets]** need the owner's input or confirmation. It is not legal advice
-> and makes no legal guarantees; have it reviewed before publishing, especially if users are in the
-> EU/UK, California or other places with specific privacy laws, or if minors may use UNMET.
+> **Not published.** This draft describes the final version being prepared (optional accounts, account
+> sync, no sync codes), written on 2026-12-31. Sync and account deletion are still being built, so check
+> every statement marked **[check ...]** against the finished version. Items in **[brackets]** need the
+> owner's input. It follows the headings of Saudi Arabia's Personal Data Protection Law (PDPL), Articles
+> 12 and 13. It is not legal advice; have it reviewed before publishing.
 
 **Effective date:** [date]
-**Who we are:** UNMET ("we") is operated by [legal name / individual], [country]. Contact: [email address].
+**Who we are:** UNMET ("we") is operated by [legal name], [city], [country: Saudi Arabia?]. We decide how and why your personal data is used (the "controller"). Contact: [public contact email].
 
 ## 1. The short version
 
-- UNMET works **without an account**. Your habits, calendar, journal entries and goals are stored
-  **in your own browser**, on your device.
-- Your data leaves your device only when **you** use one of these features:
-  - **AI planning** ("Turn into a plan"): the entry is sent to Anthropic to generate the plan.
-  - **AI Task Splitter** ("Break it down"): the task you type, plus any optional challenges or note you add, is sent to Anthropic to suggest steps.
-  - **Sync codes**: a copy of your data is stored on our server provider (Upstash) under your code.
-  - **Voice dictation**: your browser's speech service (for example Google in Chrome) processes the audio.
-- UNMET currently uses no analytics, no advertising trackers and no cookies, and we don't sell
-  personal data.
+- **An account is optional.** You can use UNMET as a guest, with every feature except syncing between devices.
+- **As a guest,** your habits, calendar, goals and journals stay in your own browser, on your device.
+- **With an account,** we store your email address, and we keep a copy of your habits, calendar and goals in our database so they appear on your other devices. **Your journals are not synced.** They stay on the device where you wrote them.
+- Whether or not you have an account, some data leaves your device when **you** use:
+  - **AI planning** ("Turn into a plan") or the **AI Task Splitter** ("Break it down"): the text is sent to Anthropic.
+  - **Voice dictation:** your browser's speech service processes the audio.
+- Our database is in **Germany** and some of our providers are in other countries, so using these features sends data outside Saudi Arabia (§7).
+- UNMET uses no analytics, advertising trackers or advertising cookies, and we don't sell personal data.
 
 ## 2. Data stored on your device
 
-UNMET saves the following in your browser's local storage:
-- your first name
-- your chosen goals
+UNMET saves the following in your browser's local storage, for guests and account holders:
+- your first name and chosen goals
 - habits and their completion history
 - calendar routines and events
 - morning intentions, evening reflections and free-form journal entries (including any AI-generated plans)
 - Task Splitter goals and steps
-- display preferences (theme, language, calendar view)
-- whether you've seen the intro tour
+- display and reminder preferences, and whether you've seen the intro tour
+- one backup copy, made before an import or a restore so you can undo it
+- if you sign in, your sign-in session and any changes waiting to sync
 
-Two extra copies may also be stored:
-- **Backup copy:** UNMET keeps one local backup of your data. It is made before an import, a sync-code load or a restore, so you can undo the change.
-- **Sync code:** if you use a sync code, the code and the time of your last sync.
+**Who can see it:** anyone who uses the same browser profile on your device, and browser extensions with access to web pages, may be able to read it. If you share a device, use a separate browser profile.
 
-**Who can see it:**
-- This data is not sent to us.
-- Anyone who uses the same browser profile on your device, and browser extensions with access to web pages, may be able to read it.
-- If you share a device, consider using a separate browser profile.
+**Signing out** ends your session. It does not by itself delete the data on that device. [check: match the final sign-out screen]
 
-**How to delete it:**
-- Settings → "Reset all data" removes everything UNMET stores in this browser, including the backup copy and the remembered sync code. Your theme and language preferences are kept.
-- Clearing your browser's site data for UNMET also removes everything.
+**How to delete it:** Settings → "Reset all data", or clear your browser's site data for UNMET. [check: say what a reset does to the account copy when you're signed in]
 
 **How to export it:** Settings → "Export my data" downloads a copy as a file.
 
@@ -56,7 +49,7 @@ When you choose "Turn into a plan" in the free-form journal:
   - Our server does **not** store the text.
   - Our logs record only technical details, such as whether the request succeeded, how long it took and how much AI processing it used. They never include your text.
   - The resulting plan is saved on your device with the entry.
-- **How Anthropic handles it:** Anthropic processes the text under its commercial terms and privacy policy: [link]. [Owner to confirm and summarise Anthropic's current retention and model-training terms for API data.]
+- **How Anthropic handles it:** Anthropic processes the text under its commercial terms. By default it deletes API inputs and outputs within 30 days, except where the law or enforcing its usage policy requires longer, and does not use them to train its models. [Link Anthropic's commercial terms and privacy pages.] Anthropic is in the United States.
 - **If you don't want this:** don't use AI planning. "Save entry" keeps a free-form entry on your device only, and the rest of the journal works entirely on your device.
 
 **AI Task Splitter.** When you choose "Break it down" in the Task Splitter:
@@ -71,93 +64,119 @@ address itself. These counters expire within about a day. We also keep daily tot
 requests and amount of AI processing, with no personal information) for up to 90 days to monitor
 costs and reliability.
 
-## 4. Sync codes
+## 4. Accounts and sync
 
-If you create or enter a sync code in Settings:
+**Creating an account.** You give us your email address and we email you a one-time 6-digit code. There is no password.
 
-- **What's stored:** a copy of your UNMET data, **including journal entries**, is stored with our database provider **Upstash** ([region: owner to confirm]) under that code. A revision number and an expiry date are stored alongside it.
-- **Who can access it:**
-  - **Anyone who has the code** can view, replace or delete that data. Treat it like a password.
-  - The code is long and randomly generated (12 characters), and our server limits how many attempts each visitor can make, to make guessing impractical.
-  - The stored copy is **not end-to-end encrypted**, so it's readable by anyone with the code and, technically, by people with administrative access to our database account. [Update this if encrypted sync is approved and released.]
-- **How long it's kept:** synced data is deleted automatically **180 days after it was last uploaded or loaded**.
-- **Deleting it sooner:** use Settings → "Delete the synced copy". This deletes the server copy immediately. The data on your device stays.
-- **Abuse prevention:** sync requests are rate limited in the same hashed-IP way as AI requests (§3).
+**What we collect with an account:**
 
-## 4b. Reminders and weekly recap
+| Data | Why | Required? |
+|---|---|---|
+| Email address | To sign you in and send your code | Required for an account. Without it you can still use UNMET as a guest. |
+| Account records (creation and sign-in times, technical sign-in logs) | To run and protect your account | Created automatically with an account |
+| First name, chosen goals, theme, language and calendar view | To show UNMET the same way on your devices | Part of sync |
+| Habits and completions, calendar events and routines, goals and steps | To sync them between your devices | Part of sync |
 
-- **Reminders** are optional and off by default. They use your browser's own notifications, are created on your device and involve no server. Your choice is stored on your device.
-- **Your Week, Unmet** and **Insights** are calculated on your device from your own check-ins. A shared recap image is created on your device and contains only the numbers shown (habit names only if you turn that on). Nothing is uploaded by UNMET when you share it.
+**What we don't collect:** your journals (morning, evening and free-form) and "What matters today" are not uploaded to your account, and neither are your reminder settings or unfinished drafts. This means the Today circle can look different on another device.
 
-## 5. Voice dictation
+**Signing in on a device that already has data:** we ask you before adding that data to your account.
 
-The microphone button in the Task Splitter and free-form journal uses your **browser's own speech
-recognition**.
+**Sensitive information.** What you name a habit or event is up to you, but it can reveal things such as your health or religion (for example medication, therapy or prayer). We don't ask for this and never use it for advertising. If you'd rather not have it stored in an account, use UNMET as a guest or choose a neutral name.
 
-- UNMET never receives or stores audio. Only the resulting text appears in the text box, and it stays on your device unless you then use AI planning, the AI Task Splitter or sync.
-- Depending on your browser, the audio may be sent to the browser maker's speech service:
-  - Chrome: Google
-  - Edge: Microsoft
-  - Safari: Apple, which may process it on the device
-- Each browser maker handles that audio under its own privacy policy.
-- Firefox doesn't support this feature.
-- Your browser asks for microphone permission. You can deny it or revoke it at any time in its settings.
+**Who can access it:** each account can only read its own data, and this is enforced by the database. The data is encrypted in transit and at rest, but it is **not end-to-end encrypted**: people who administer our database can technically access it.
 
-## 6. Hosting, fonts and technical data
+**Staying signed in:** your browser keeps a session so you stay signed in. Signing out ends it in that browser. "Sign out everywhere" ends your sessions on all devices.
 
-- **Hosting:** UNMET is hosted on **Vercel**. Like any web host, Vercel processes technical request data (such as IP address, browser type and the page requested) to deliver the site and keep it secure, and may keep logs for a limited period. [Owner to confirm the Vercel plan/log retention and link Vercel's privacy policy.]
-- **Fonts:** UNMET loads fonts from **Google Fonts**, so your browser contacts Google's servers. Google receives your IP address and browser details: [link to Google's privacy policy]. [If fonts are later self-hosted, remove this paragraph.]
+**Deleting your account:** Settings → "Delete account" [check the final label] deletes your account and its synced data from our database. Provider backups may keep a copy for a limited time: [owner to confirm the Supabase plan's backup period]. The copy on your device stays unless you erase it too.
 
-## 7. Security
+**Emails:** we use your email address only for sign-in codes and essential messages about your account or this policy. We won't send marketing without asking for your permission first.
 
-We use measures such as:
-- encrypted connections (HTTPS)
-- strict validation of imported and synced data
-- rate limits on our server functions
-- browser security headers, including a Content-Security-Policy
+**Old sync codes** have been removed and are no longer needed.
 
-No method of storage or transmission is completely secure, and we can't guarantee absolute security.
+## 5. Reminders, recap and voice
 
-## 8. Your choices and rights
+- **Reminders** are optional and off by default. They are created by your browser on your device, with no server.
+- **Your Week, Unmet** and **Insights** are calculated on your device. A shared recap image contains only what it shows (habit names only if you turn that on), and UNMET uploads nothing when you share it.
+- **Voice dictation** uses your browser's own speech recognition. UNMET never receives or stores audio. Your browser may send it to its maker's service (Google for Chrome, Microsoft for Edge, Apple for Safari), under that company's privacy policy. You can deny or revoke microphone permission at any time.
 
-- **Access and portability:** export your data at any time (Settings → Export).
-- **Deletion:**
-  - Reset all data (device).
-  - Delete the synced copy (server).
-  - AI planning and Task Splitter text isn't stored by us; Anthropic's handling is described in §3.
-- [Owner/legal: add any rights that apply to your users' location, e.g. GDPR/UK GDPR rights and the legal bases for processing, or CCPA/CPRA notices, and how to contact you to exercise them.]
+## 6. Why we're allowed to use your data (legal basis)
 
-## 9. Children
+- **Account, sync and AI features:** your consent, which you give when you create an account or choose to send text to an AI feature. You can withdraw it at any time by deleting your account or no longer using the feature. Withdrawing doesn't affect what was done before.
+- **Security and preventing misuse** (rate limits, technical logs): our legitimate interest in keeping UNMET safe and available. We don't rely on this for sensitive data.
+- [Legal review: confirm these bases, and that the consent wording in the app matches.]
 
-[Owner to decide: the minimum age for using UNMET, and what happens if a younger child uses it. UNMET
-is aimed at university students.]
+## 7. Who receives your data, and where
 
-## 10. Accounts (in testing) and subscriptions (not available)
+| Provider | What it does | Data | Location |
+|---|---|---|---|
+| Supabase | Accounts and database | Email, account records, synced data | Frankfurt, Germany [confirm for the live project] |
+| Resend | Sends sign-in codes | Email address, the code email | Ireland is the sending region; [confirm where Resend stores its records] |
+| Vercel | Hosts the site and server functions | IP address, browser type, page requested; AI text passes through without being stored by us | [confirm region and log retention] |
+| Anthropic | AI features | The text you choose to send | United States |
+| Upstash | Counts AI requests to prevent misuse [only if connected] | Hashed IP counters | [region] |
+| Google Fonts | Fonts | IP address and browser details | Google's servers, may be outside Saudi Arabia |
 
-[Include this section once accounts are switched on for users. Today they're only enabled in test builds.]
+**Transfers outside Saudi Arabia.** These providers process data outside the Kingdom. We send only what each one needs. [Legal review: confirm the PDPL transfer condition relied on (Article 29 and the Transfer Regulation), the safeguard, such as SDAIA's standard contractual clauses with each provider, and the risk assessment.]
 
-- **Creating an account is optional.** Guests can use every feature.
-- **To sign in** you give your email address, and we email you a one-time 6-digit code. Our sign-in provider **Supabase** ([region: owner to confirm]) stores your email address and account records such as creation and last sign-in times, to run your account.
-- **Staying signed in:** your browser keeps a sign-in session (access and refresh tokens) so you stay signed in. Signing out removes it from that browser; "Sign out everywhere" ends your sessions on all devices.
-- **Your data:** at this stage your habits, calendar and journals stay on your device even when you're signed in. [Update when automatic sync launches, including that journal syncing is optional and off by default.]
-- **Deleting your account:** [describe once account deletion is available.]
-- **Subscriptions:** UNMET doesn't offer paid subscriptions. This policy will be updated before that changes.
+We don't share your data with anyone else, unless the law requires it.
 
-## 11. Changes
+## 8. How long we keep it, and how it's destroyed
 
-We'll update this page when how UNMET handles data changes, and change the effective date above.
-[Owner to decide how significant changes will be announced, e.g. a notice in the app.]
+- **Data on your device:** until you delete it.
+- **Account and synced data:** until you delete your account. Items you delete are hidden straight away and removed from the database [period to confirm].
+- **AI text:** not stored by us. Anthropic deletes it as described in §3.
+- **AI request counters:** about a day. Daily totals contain no personal data and are kept up to 90 days.
+- **Technical logs:** [Vercel, Supabase and Resend log periods].
 
-## 12. Contact
+## 9. Security
 
-[Email address] · [Postal address if required]
+We use encrypted connections, database rules that keep each account's data separate, one-time codes instead of passwords, validation of imported data, rate limits and browser security headers. No method is completely secure, and we can't guarantee absolute security. If a breach could harm your data or your rights, we will notify you and the Saudi Data and AI Authority (SDAIA) as the law requires.
+
+## 10. Your rights
+
+Under the PDPL you can:
+- **be informed** about why and how we use your data (this policy)
+- **access** your data and get a **copy** in a readable format (Settings → "Export my data", or ask us)
+- **correct** or update it
+- **ask us to destroy** it (delete your account, or ask us)
+- **withdraw your consent** at any time
+
+To use a right we can't cover in Settings, email [public contact email]. We answer within 30 days, and may extend this by up to 30 more if a request needs unusual effort. We may need to confirm it's you, usually by replying from your account's email address. If you're not satisfied, you can complain to SDAIA. [Add the link to SDAIA's complaint service.]
+
+## 11. Age
+
+UNMET is for people aged **[18]** and over. We don't knowingly create accounts for anyone younger. If you think a younger person has an account, contact us and we'll delete it.
+
+## 12. Subscriptions
+
+UNMET doesn't offer paid subscriptions. This policy will be updated before that changes.
+
+## 13. Changes and contact
+
+We'll update this page and its effective date when how UNMET handles data changes. For significant changes we'll show a notice in the app or email account holders before they take effect.
+
+Contact: [public contact email]
 
 ---
 
 ### Owner review checklist (remove before publishing)
-- [ ] Legal name, country and contact email
-- [ ] Upstash and Supabase regions; Vercel plan and log retention
-- [ ] Anthropic API data retention and training terms (current wording and link)
-- [ ] Minimum age
-- [ ] Applicable laws and rights section (legal review)
-- [ ] Decide where the page lives (e.g. `/privacy`) and link it from Settings and onboarding
+
+**Only the owner can answer**
+- [ ] Legal name, city and country
+- [ ] Public contact email (one used only for UNMET)
+- [ ] Minimum age (18 suggested: under 18 is a minor in Saudi Arabia, and a guardian's verified consent would be needed)
+
+**Before launch, in the app**
+- [ ] The policy is published in Arabic and English at `/privacy`, and linked from the sign-in screen and Settings (PDPL Article 12: available *before* data is collected)
+- [ ] An unticked box when an account is created: over the minimum age, agrees to the policy, to syncing habits that may reveal health or religion, and to storage outside Saudi Arabia
+- [ ] Account deletion works
+- [ ] Every **[check ...]** above matches the finished version
+
+**Compliance, for a lawyer or SDAIA's own guidance**
+- [ ] Whether UNMET must register on SDAIA's National Data Governance Platform (individuals can be covered; triggers include processing personal data as a main activity, or sensitive data)
+- [ ] The basis, safeguards and risk assessment for storing data outside the Kingdom
+- [ ] Follow SDAIA's draft amendments of October 2026, which would require storing personal data in the Kingdom. No report found that they were adopted as of 27 November 2026.
+- [ ] Keep a record of processing activities (PDPL Article 31) and a breach plan (SDAIA within 72 hours)
+
+**Provider facts**
+- [ ] Live Supabase project region and backups; Resend, Vercel and Upstash regions and log periods

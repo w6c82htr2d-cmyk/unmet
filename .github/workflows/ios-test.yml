@@ -15,7 +15,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        runner: [xcode-27, macos-26]
+        # iOS 26.2, not 26.5: the 26.5 simulator's StoreKit test server returns no products.
+        include:
+          - { runner: xcode-27, ios: '' }
+          - { runner: macos-26, ios: '26-2' }
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 50
     steps:
@@ -31,7 +34,7 @@ jobs:
           UDID=$(xcrun simctl list devices available -j | python3 -c "
           import json,sys
           d=json.load(sys.stdin)['devices']
-          c=[x for r in sorted(d,reverse=True) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]
+          c=[x for r in sorted(d,reverse=True) if 'iOS-${{ matrix.ios }}' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]
           print(c[0]['udid'])")
           echo "UDID=$UDID" >> "$GITHUB_ENV"
           xcrun simctl boot "$UDID" && xcrun simctl bootstatus "$UDID" -b
@@ -64,7 +67,7 @@ jobs:
         if: always()
         run: |
           D="$RUNNER_TEMP/preview"; mkdir -p "$D"
-          for l in unit ui; do grep -vE "^objc" out/$l.log | grep -nE "error:|PRICES|Test Case .*(passed|failed)|Executed|Assertion|crash" | cut -c1-3000 | head -150 > "$D/$l-results.txt" || true; done
+          for l in unit ui; do grep -vE "^objc" out/$l.log | grep -nE "error:|PRICES|PAY |Test Case .*(passed|failed)|Executed|Assertion|crash" | cut -c1-3000 | head -150 > "$D/$l-results.txt" || true; done
           grep -nE "error:" out/build.log | head -40 > "$D/build-errors.txt" || true
           sed -n '/SPRINGBOARD-TREE/,/END-TREE/p' out/ui.log | cut -c1-300 | head -300 > "$D/payment-sheet.txt" || true
           python3 - "$D" <<'EOF'

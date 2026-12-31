@@ -57,21 +57,32 @@ final class AppUITests: XCTestCase {
         pause()
         shot("7-settings")
         button("See plans").tap()
-        XCTAssertTrue(button("Subscribe").waitForExistence(timeout: 20), app.debugDescription)
+        // The simulator's test store can take a moment to answer the first time.
+        for _ in 0..<4 where !button("Subscribe").waitForExistence(timeout: 8) {
+            if button("Try again").exists { button("Try again").tap() }
+        }
+        XCTAssertTrue(button("Subscribe").exists, app.debugDescription)
         pause(2)
         shot("8-unmet-plus")
         button("Subscribe").tap()
-        pause(5)
-        shot("9-apple-payment")
-        print("SPRINGBOARD-TREE\n\(springboard.debugDescription)\nEND-TREE")
-        print("APP-TREE\n\(app.debugDescription)\nEND-TREE")
-        for label in ["Subscribe", "Confirm", "Purchase", "OK"] {
-            for host in [app!, springboard] {
-                let b = host.buttons.matching(NSPredicate(format: "label == %@", label)).allElementsBoundByIndex.last { $0.isHittable }
-                if let b { b.tap(); pause(3); break }
+        // Apple's sheet belongs to another process, which differs between iOS versions.
+        let hosts = [springboard, app!] + ["com.apple.AMSUIPaymentViewService", "com.apple.ios.StoreKitUIService", "com.apple.PassbookUIService"].map { XCUIApplication(bundleIdentifier: $0) }
+        let confirm = NSPredicate(format: "label IN {'Subscribe', 'Confirm', 'Purchase', 'OK', 'Double Click to Subscribe'}")
+        let end = Date().addingTimeInterval(40)
+        var seen = false
+        while Date() < end, !button("Manage subscription").exists {
+            for host in hosts where host.state == .runningForeground || host.state == .runningBackground {
+                let found = host.buttons.matching(confirm).allElementsBoundByIndex.last { $0.isHittable && $0.isEnabled }
+                guard let found else { continue }
+                if !seen { pause(1.5); shot("9-apple-payment"); seen = true }
+                print("PAY error: none, tapped \(found.label) in \(host)")
+                found.tap()
+                pause(2.5)
+                break
             }
-            if button("Manage subscription").exists { break }
+            pause(1)
         }
+        if !seen { shot("9-apple-payment"); hosts.forEach { print("PAY error: host \($0) state \($0.state.rawValue)") } }
         shot("10-after-payment")
         XCTAssertTrue(button("Manage subscription").waitForExistence(timeout: 20), app.debugDescription)
         shot("11-active")
@@ -94,8 +105,9 @@ final class AppUITests: XCTestCase {
         XCTAssertTrue(test.waitForExistence(timeout: 10), app.debugDescription)
         test.tap()
         XCUIDevice.shared.press(.home) // the reminder must arrive with the app in the background
-        let banner = springboard.otherElements.matching(NSPredicate(format: "label CONTAINS[c] 'Reminders are working'")).firstMatch
-        XCTAssertTrue(banner.waitForExistence(timeout: 15), springboard.debugDescription)
+        let banner = springboard.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'Reminders are working'")).firstMatch
+        let arrived = banner.waitForExistence(timeout: 15)
         shot("13-reminder")
+        XCTAssertTrue(arrived, "no reminder on screen")
     }
 }

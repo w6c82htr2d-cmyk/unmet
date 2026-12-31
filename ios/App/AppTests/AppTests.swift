@@ -14,6 +14,10 @@ final class AppTests: XCTestCase {
         session.resetToDefaultState()
         session.disableDialogs = true
         session.clearTransactions()
+        // The simulator's test store can take a moment to answer the first time.
+        for _ in 0..<20 where try await Product.products(for: ["unmet_plus_monthly"]).isEmpty {
+            try await Task.sleep(nanoseconds: 1_000_000_000)
+        }
     }
 
     private func webView() throws -> WKWebView {

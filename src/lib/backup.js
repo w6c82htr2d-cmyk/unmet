@@ -5,6 +5,7 @@
 //  - the user sees what is about to change before confirming.
 import { exportAll, importAll, replaceAll } from '../db.js';
 import { isDateStr } from './dates.js';
+import { iosApp } from './platform.js';
 
 const BACKUP_KEY = 'unmet_backup';
 export const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
@@ -157,6 +158,10 @@ export function restoreBackup() {
 }
 
 export function downloadJson(data, filename) {
+  if (iosApp) {
+    import('../native/shareFile.js').then((m) => m.shareText(JSON.stringify(data, null, 2), filename)).catch(() => {});
+    return;
+  }
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');

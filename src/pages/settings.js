@@ -6,7 +6,10 @@ import { getProfile, saveProfile, exportAll, resetAll } from '../db.js';
 import { parseImportText, summarize, saveBackup, getBackup, applyImport, restoreBackup, downloadJson } from '../lib/backup.js';
 import { icon } from '../icons.js';
 import { navigate } from '../router.js';
-import { authAvailable, getCurrentUser, signOut } from '../lib/auth.js';
+import { iosApp } from '../lib/platform.js';
+import { sendTest } from '../native/reminders.js';
+import { clearMirror } from '../native/mirror.js';
+import { authAvailable, getCurrentUser, signOut, deleteAccount } from '../lib/auth.js';
 import { generateCode, getSavedCode, saveCodeLocally, forgetCodeLocally, pushToCode, pullFromCode, deleteRemoteCopy, normalizeCode, formatCode, getSyncMeta } from '../lib/sync.js';
 
 let syncStatus = '';
@@ -34,6 +37,8 @@ export function renderSettings(root) {
       <h2 class="screen-title">${t('settingsTitle')}</h2>
 
       ${accountSectionHtml()}
+
+      ${iosApp ? `<div class="card row between"><div class="grow"><strong>${t('plusTitle')}</strong><div class="form-note">${t('plusCardBody')}</div></div><button class="btn secondary sm" id="plusBtn">${t('plusOpen')}</button></div>` : ''}
 
       <div class="card col">
         <label class="label-sm" for="nameInput">${t('yourName')}</label>
@@ -81,7 +86,7 @@ export function renderSettings(root) {
 
       ${remindersSectionHtml()}
 
-      ${syncSectionHtml()}
+      ${iosApp ? '' : syncSectionHtml()}
 
       <button class="btn secondary" id="helpLink">${icon.help} ${t('openHelp')}</button>
 
@@ -90,6 +95,7 @@ export function renderSettings(root) {
   `;
 
   root.querySelector('#backBtn').addEventListener('click', () => navigate('/'));
+  root.querySelector('#plusBtn')?.addEventListener('click', () => navigate('/plus'));
   root.querySelector('#helpLink').addEventListener('click', () => navigate('/help'));
 
   root.querySelector('#nameInput').addEventListener('change', (e) => {
@@ -174,11 +180,12 @@ export function renderSettings(root) {
     if (confirm(t('resetConfirm'))) {
       if (getCurrentUser()) await signOut().catch(() => {});
       resetAll();
+      if (iosApp) await clearMirror();
       location.reload();
     }
   });
 
-  wireSyncSection(root);
+  if (!iosApp) wireSyncSection(root);
   wireRemindersSection(root);
   wireAccountSection(root);
 }
@@ -207,6 +214,7 @@ function accountSectionHtml() {
         <button class="btn secondary grow" id="signOutBtn" ${accountBusy ? 'disabled' : ''}>${t('signOutBtn')}</button>
         <button class="btn secondary grow" id="signOutAllBtn" ${accountBusy ? 'disabled' : ''}>${t('signOutAllBtn')}</button>
       </div>
+      ${iosApp ? `<button class="btn ghost" id="deleteAccountBtn" style="color:var(--danger);" ${accountBusy ? 'disabled' : ''}>${t('deleteAccountBtn')}</button>` : ''}
       ${msg}
     </div>
   `;
@@ -223,6 +231,13 @@ function wireAccountSection(root) {
     renderSettings(root);
     try {
       await signOut({ everywhere });
+      if (iosApp) {
+        // A clear signed-out screen, also after the app is closed and opened (main.js).
+        localStorage.setItem('unmet_signed_out', '1');
+        accountBusy = false;
+        location.reload();
+        return;
+      }
       accountMessage = t('signedOutNotice');
     } catch {
       accountMessage = t('signOutAllFailed');
@@ -232,6 +247,20 @@ function wireAccountSection(root) {
   };
   root.querySelector('#signOutBtn')?.addEventListener('click', () => doSignOut(false));
   root.querySelector('#signOutAllBtn')?.addEventListener('click', () => doSignOut(true));
+  root.querySelector('#deleteAccountBtn')?.addEventListener('click', async () => {
+    if (!confirm(t('deleteAccountConfirm'))) return;
+    accountBusy = true;
+    accountMessage = '';
+    renderSettings(root);
+    try {
+      await deleteAccount();
+      accountMessage = t('deleteAccountDone');
+    } catch {
+      accountMessage = t('deleteAccountFailed');
+    }
+    accountBusy = false;
+    renderSettings(root);
+  });
 }
 
 function summaryLineHtml(data) {
@@ -346,9 +375,10 @@ function wireRemindersSection(root) {
     renderSettings(root);
     root.querySelector(`[data-lead="${s.lead}"]`)?.focus();
   }));
-  root.querySelector('#testReminderBtn')?.addEventListener('click', () => {
+  root.querySelector('#testReminderBtn')?.addEventListener('click', async () => {
     try {
-      new Notification(t('remindersTestTitle'), { body: t('remindersTestBody'), icon: '/favicon.svg' });
+      if (iosApp) await sendTest();
+      else new Notification(t('remindersTestTitle'), { body: t('remindersTestBody'), icon: '/favicon.svg' });
       reminderMsg = t('remindersTestSent');
     } catch {
       reminderMsg = t('remindersTestFailed');

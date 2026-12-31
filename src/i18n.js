@@ -1,4 +1,8 @@
 import { translations } from './translations.js';
+import { iosApp } from './lib/platform.js';
+import { appTranslations } from './native/appTranslations.js';
+
+if (iosApp) ['en', 'ar'].forEach((l) => Object.assign(translations[l], appTranslations[l]));
 
 const LANG_KEY = 'unmet_lang';
 let currentLang = localStorage.getItem(LANG_KEY) || 'en';

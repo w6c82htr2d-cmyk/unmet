@@ -2,6 +2,7 @@
 // only the recap numbers (and habit names if the user turns that on) — never journal entries or
 // calendar details. Nothing is uploaded: the image goes to the system share sheet or a download.
 import { t, getLang } from '../i18n.js';
+import { iosApp } from './platform.js';
 
 const W = 1080;
 const H = 1350;
@@ -76,6 +77,7 @@ function clip(c, text, max) {
 
 // Opens the share sheet where files can be shared (most phones); otherwise downloads the PNG.
 export async function shareRecapImage(canvas, filename) {
+  if (iosApp) return (await import('../native/shareFile.js')).shareCanvas(canvas, filename);
   const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('Could not create the image');
   const file = typeof File === 'function' ? new File([blob], filename, { type: 'image/png' }) : null;

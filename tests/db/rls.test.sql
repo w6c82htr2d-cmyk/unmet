@@ -207,6 +207,20 @@ begin
     and (select count(*) from public.entitlements where user_id = b) = 0);
   perform t.check('deleting one account leaves other accounts untouched',
     (select count(*) from public.habits where user_id = a) = 2);
+
+  -- ===== Deleting your own account from the app =====
+  perform t.check('signed-out visitors cannot call delete_my_account',
+    not has_function_privilege('anon', 'public.delete_my_account()', 'execute'));
+  insert into auth.users (id, email) values ('00000000-0000-4000-8000-0000000000dd', 'd@example.test');
+  perform set_config('request.jwt.claim.sub', '00000000-0000-4000-8000-0000000000dd', true);
+  perform set_config('request.jwt.claims', '', true);
+  set local role authenticated;
+  perform public.delete_my_account();
+  reset role;
+  perform t.check('delete_my_account removes the caller''s account',
+    (select count(*) from auth.users where id = '00000000-0000-4000-8000-0000000000dd') = 0);
+  perform t.check('delete_my_account leaves everyone else alone',
+    (select count(*) from auth.users where id = a) = 1 and (select count(*) from public.habits where user_id = a) = 2);
 end $$;
 
 -- Report

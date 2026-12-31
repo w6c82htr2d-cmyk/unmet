@@ -1,0 +1,9 @@
+{
+  "appId": "com.getunmet.app",
+  "appName": "Unmet",
+  "webDir": "dist-ios",
+  "ios": { "contentInset": "never", "backgroundColor": "#17171A", "limitsNavigationsToAppBoundDomains": false },
+  "plugins": {
+    "LocalNotifications": { "presentationOptions": ["banner", "list", "sound"] }
+  }
+}

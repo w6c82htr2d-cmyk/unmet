@@ -141,6 +141,15 @@ export async function signOut({ everywhere = false } = {}) {
   setUser(null);
 }
 
+// Deletes the signed-in person's account and everything stored with it (database function
+// delete_my_account), then signs out here. Apple requires this inside the app.
+export async function deleteAccount() {
+  const c = await client();
+  const { error } = await c.rpc('delete_my_account');
+  if (error) throw authError(classifyAuthError(error, 'delete'));
+  await signOut();
+}
+
 // Only for tests.
 export function _resetForTests() {
   clientPromise = null;

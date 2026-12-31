@@ -1,0 +1,88 @@
+{
+  "appPolicies": {
+    "eula": "",
+    "policies": [
+      {
+        "locale": "en_US",
+        "policyText": "",
+        "policyURL": ""
+      }
+    ]
+  },
+  "identifier": "7C0F3A11",
+  "nonRenewingSubscriptions": [],
+  "products": [],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "SAU",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [
+    {
+      "id": "21700001",
+      "localizations": [],
+      "name": "Unmet+",
+      "subscriptions": [
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "149.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6700000002",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "All of Unmet, billed yearly",
+              "displayName": "Unmet+ Yearly",
+              "locale": "en_US"
+            },
+            {
+              "description": "كل ميزات أنمِت، يُدفع سنويًا",
+              "displayName": "أنمِت+ سنوي",
+              "locale": "ar_SA"
+            }
+          ],
+          "productID": "unmet_plus_yearly",
+          "recurringSubscriptionPeriod": "P1Y",
+          "referenceName": "Unmet+ Yearly",
+          "subscriptionGroupID": "21700001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        },
+        {
+          "adHocOffers": [],
+          "codeOffers": [],
+          "displayPrice": "21.99",
+          "familyShareable": false,
+          "groupNumber": 1,
+          "internalID": "6700000001",
+          "introductoryOffer": null,
+          "localizations": [
+            {
+              "description": "All of Unmet, billed monthly",
+              "displayName": "Unmet+ Monthly",
+              "locale": "en_US"
+            },
+            {
+              "description": "كل ميزات أنمِت، يُدفع شهريًا",
+              "displayName": "أنمِت+ شهري",
+              "locale": "ar_SA"
+            }
+          ],
+          "productID": "unmet_plus_monthly",
+          "recurringSubscriptionPeriod": "P1M",
+          "referenceName": "Unmet+ Monthly",
+          "subscriptionGroupID": "21700001",
+          "type": "RecurringSubscription",
+          "winbackOffers": []
+        }
+      ]
+    }
+  ],
+  "version": {
+    "major": 4,
+    "minor": 0
+  }
+}

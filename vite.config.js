@@ -28,10 +28,47 @@ function supabaseGuard(mode) {
 // dev server, test builds and Vercel previews, never for production or a plain `vite build`.
 const friendsPreview = (mode) => mode === 'development' || mode === 'test' || process.env.VERCEL_ENV === 'preview';
 
+// The app works offline and contacts no third party on launch: fonts are bundled (native/setup.js)
+// instead of loaded from Google, and the page carries its own security policy, since vercel.json's
+// headers only exist on the website.
+function iosHtml() {
+  return {
+    name: 'unmet-ios-html',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html) {
+        const supabase = loadEnv('ios', process.cwd(), 'VITE_').VITE_SUPABASE_URL?.replace(/\/+$/, '') || '';
+        const csp = `default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; connect-src 'self' ${supabase}; object-src 'none'; base-uri 'self'; form-action 'self'`;
+        return html
+          .replace(/\s*<link[^>]+fonts\.g(oogleapis|static)\.com[^>]*>/g, '')
+          .replace('<meta charset="UTF-8" />', `<meta charset="UTF-8" />\n  <meta http-equiv="Content-Security-Policy" content="${csp}" />`);
+      },
+    },
+  };
+}
+
+// Website builds: everything in src/native is swapped for empty exports, so none of the app's code,
+// plugins or bundled fonts reach the site. The website never calls them (lib/platform.js).
+function withoutNative() {
+  return {
+    name: 'unmet-without-native',
+    enforce: 'pre',
+    load(id) {
+      if (!id.includes('/src/native/')) return null;
+      const names = [...readFileSync(id, 'utf8').matchAll(/^export (?:async )?(?:function|const) (\w+)/gm)].map((m) => m[1]);
+      return `export {};${names.map((n) => `export const ${n} = undefined;`).join('')}`;
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  define: { __FRIENDS_PREVIEW__: JSON.stringify(friendsPreview(mode)) },
+  define: {
+    __FRIENDS_PREVIEW__: JSON.stringify(friendsPreview(mode)),
+    __IOS_APP__: JSON.stringify(mode === 'ios'), // `npm run build:ios`: the web part of the iPhone app
+  },
+  build: mode === 'ios' ? { outDir: 'dist-ios' } : {},
   server: {
     port: 5173,
   },
-  plugins: [supabaseGuard(mode)],
+  plugins: [supabaseGuard(mode), mode === 'ios' ? iosHtml() : withoutNative()],
 }));

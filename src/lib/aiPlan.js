@@ -1,3 +1,5 @@
+import { iosApp } from './platform.js';
+
 // AI planning feature: turns a free-form journal entry into a structured plan.
 //
 // USE_STUB toggles between the local heuristic (no API key needed) and a
@@ -5,6 +7,7 @@
 // Anthropic API, using the ANTHROPIC_API_KEY environment variable on the
 // host). Now false: the app calls the real API.
 const USE_STUB = false;
+// The iPhone app reaches the server through iOS, after asking the person (native/api.js).
 
 const HABIT_WORDS = ['learn', 'read', 'practice', 'daily', 'everyday', 'every day', 'meditate', 'exercise', 'run', 'running', 'gym', 'stretch', 'journal', 'sleep', 'workout', 'walk'];
 const DEADLINE_WORDS = ['by december', 'by january', 'by february', 'by march', 'by april', 'by may', 'by june', 'by july', 'by august', 'by september', 'by october', 'by november', 'deadline', 'due', 'asap', 'this week', 'this month', 'finish', 'complete', 'submit'];
@@ -53,11 +56,12 @@ function capitalize(s) {
 }
 
 async function realPlan(text) {
-  const res = await fetch('/api/plan', {
+  const res = iosApp ? await (await import('../native/api.js')).postJson('/api/plan', { text }) : await fetch('/api/plan', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ text }),
   });
+  if (res.declined) throw Object.assign(new Error('declined'), { declined: true });
   if (!res.ok) {
     const err = new Error('AI planning request failed');
     err.status = res.status; // 429 = rate limited (the page shows a "try again later" message)

@@ -1,3 +1,5 @@
+import { iosApp } from './platform.js';
+
 // Task Splitter → /api/split. Any failure (offline, rate limit, server not configured, local dev
 // without the API) is reported to the caller, which falls back to the local starter templates.
 export const CHALLENGES = ['starting', 'focus', 'time', 'overwhelm', 'energy', 'remembering'];
@@ -5,10 +7,11 @@ export const CHALLENGES = ['starting', 'focus', 'time', 'overwhelm', 'energy', '
 export async function splitWithAI({ goal, challenges = [], note = '', lang = 'en' }) {
   let res;
   try {
-    res = await fetch('/api/split', {
+    const body = { goal, challenges, note, lang };
+    res = iosApp ? await (await import('../native/api.js')).postJson('/api/split', body) : await fetch('/api/split', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ goal, challenges, note, lang }),
+      body: JSON.stringify(body),
     });
   } catch {
     const err = new Error('offline');

@@ -7,13 +7,27 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "build:ios": "vite build --mode ios",
+    "sync:ios": "npm run build:ios && cap sync ios",
     "test": "node tests/run-unit.mjs",
     "test:db": "sh tests/db/run.sh"
   },
   "devDependencies": {
+    "@capacitor/cli": "^9.2.1",
     "vite": "^5.4.0"
   },
   "dependencies": {
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.2.1",
+    "@capacitor/local-notifications": "^9.0.1",
+    "@capacitor/share": "^9.0.3",
+    "@capacitor/status-bar": "^9.0.4",
+    "@capgo/native-purchases": "^9.0.2",
+    "@fontsource/inter": "^6.0.2",
+    "@fontsource/space-grotesk": "^6.0.2",
+    "@fontsource/tajawal": "^6.0.0",
     "@supabase/supabase-js": "2.118.0"
   }
 }

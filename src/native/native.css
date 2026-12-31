@@ -1,0 +1,25 @@
+/* iPhone app only: room for the notch, no web-page gestures. */
+html { -webkit-text-size-adjust: 100%; }
+body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+button, .bottom-nav, .topbar { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+.topbar { padding-top: calc(14px + env(safe-area-inset-top)); }
+.onboard-wrap { padding-top: calc(18px + env(safe-area-inset-top)); padding-bottom: calc(18px + env(safe-area-inset-bottom)); }
+/* iOS zooms the page when a field's text is smaller than 16px. */
+input, textarea, select { font-size: 16px !important; }
+
+.plus-page { gap: 16px; }
+.plus-hero p { margin: 6px 0 0; color: var(--text-muted); line-height: 1.5; }
+.plus-hero .label-sm { color: var(--accent); font-weight: 700; }
+.plus-list { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
+.plus-list li { padding-inline-start: 26px; position: relative; line-height: 1.45; }
+.plus-list li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 5px; width: 12px; height: 12px; border-radius: 50%; border: 3px solid var(--accent); box-sizing: border-box; }
+.plus-beta { background: var(--accent-soft); color: var(--text); padding: 12px 14px; border-radius: 12px; margin: 0; }
+.plus-plans { display: grid; gap: 10px; }
+.plus-plan { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; border-radius: 14px; border: 2px solid var(--border); background: var(--card); text-align: start; }
+.plus-plan.on { border-color: var(--accent); background: var(--accent-soft); }
+.plus-plan-name { font-weight: 700; font-size: 15px; }
+.plus-plan-price { font-size: 14px; }
+.plus-links { display: flex; gap: 16px; justify-content: center; }
+.plus-links a { text-decoration: underline; }
+.consent-row { display: flex; gap: 10px; align-items: flex-start; font-size: 13px; line-height: 1.5; }
+.consent-row input { width: 20px; height: 20px; flex-shrink: 0; margin: 0; }

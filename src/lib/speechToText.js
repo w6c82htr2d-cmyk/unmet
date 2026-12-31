@@ -15,6 +15,7 @@
 // there is no audio buffer to retain even if we wanted to.
 import { t, getLang } from '../i18n.js';
 import { icon } from '../icons.js';
+import { iosApp } from './platform.js';
 
 const SpeechRecognitionCtor = typeof window !== 'undefined'
   ? (window.SpeechRecognition || window.webkitSpeechRecognition)
@@ -90,6 +91,7 @@ function createRecognizer({ lang, onUpdate, onStart, onEnd, onError }) {
 }
 
 export function micButtonHtml(id) {
+  if (iosApp) return ''; // the iPhone keyboard has its own dictation key, in every field
   return `
     <span class="mic-wrap">
       <button type="button" class="mic-btn" id="${id}" title="${t('startDictation')}">${icon.mic}</button>

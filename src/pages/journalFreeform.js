@@ -122,7 +122,8 @@ function renderTabContent(root) {
         renderFreeform(root);
       } catch (err) {
         // A storage failure is reported by the app-wide warning; don't blame the AI for it.
-        planError = isStorageError(err) ? t('storageNotSavedShort') : t(err?.status === 429 ? 'planRateLimited' : 'planErrorNotice');
+        // Said no to sending the text: the entry is saved and nothing went wrong.
+        planError = err?.declined ? null : isStorageError(err) ? t('storageNotSavedShort') : t(err?.status === 429 ? 'planRateLimited' : 'planErrorNotice');
         generating = false;
         renderTabContent(root);
       }

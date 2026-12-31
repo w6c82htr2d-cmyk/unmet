@@ -19,14 +19,16 @@ import { renderSettings } from './pages/settings.js';
 import { renderHelp } from './pages/help.js';
 import { renderFriends } from './pages/friends.js';
 import { ft } from './friendsTranslations.js';
+import { renderPlus } from './native/plus.js';
 import { friendsPreview } from './lib/features.js';
 import { endTour } from './lib/tour.js';
 import { stopActiveDictation } from './lib/speechToText.js';
 import { dismissUndoToast } from './lib/undoToast.js';
 import { brandMarkSvg } from './lib/brand.js';
-import { authAvailable, initAuth, onUserChange } from './lib/auth.js';
+import { authAvailable, initAuth, onUserChange, getCurrentUser } from './lib/auth.js';
 import { renderAuth, stopAuthTimers } from './pages/auth.js';
 import { showStorageWarning, storageWorks } from './lib/storageWarning.js';
+import { iosApp } from './lib/platform.js';
 import { startReminderLoop } from './lib/reminders.js';
 
 const NAV_ITEMS = [
@@ -74,6 +76,7 @@ function renderShell() {
   registerRoute('/week', renderWeek);
   registerRoute('/settings', renderSettings);
   registerRoute('/account', renderAccountRoute);
+  if (iosApp) registerRoute('/plus', renderPlus);
   if (friendsPreview) registerRoute('/friends', renderFriends);
   setNotFound(renderHome);
 
@@ -171,7 +174,7 @@ export function rerenderShellChrome() {
 
 // Settings → Account → "Sign in or create account" (inside the app, for people already using it).
 function renderAccountRoute(root) {
-  if (!authAvailable()) { navigate('/settings'); return; }
+  if (!authAvailable() || getCurrentUser()) { navigate('/settings'); return; }
   renderAuth({
     container: root,
     standalone: false,
@@ -199,6 +202,31 @@ function rememberAuthChoice(choice) {
   }
 }
 
+// iPhone app: after signing out, say so clearly until the person chooses what to do.
+const SIGNED_OUT_KEY = 'unmet_signed_out';
+const signedOut = () => authAvailable() && localStorage.getItem(SIGNED_OUT_KEY) !== null;
+
+function renderSignedOut() {
+  const app = document.getElementById('app');
+  const leave = () => { localStorage.removeItem(SIGNED_OUT_KEY); location.hash = '#/'; renderShell(); };
+  app.innerHTML = `
+    <div class="onboard-wrap auth-wrap">
+      <div class="auth-spacer"></div>
+      <div class="auth-hero">
+        <div class="auth-brand">${brandMarkSvg()}<span class="brand-name">UNMET</span></div>
+        <h1 class="auth-title font-head">${t('signedOutTitle')}</h1>
+        <p class="auth-sub">${t('signedOutBody')}</p>
+      </div>
+      <div class="auth-actions">
+        <button class="btn primary" id="soSignIn">${t('signedOutSignIn')}</button>
+        <button class="btn secondary" id="soContinue">${t('signedOutContinue')}</button>
+      </div>
+      <div class="auth-spacer"></div>
+    </div>`;
+  app.querySelector('#soContinue').addEventListener('click', leave);
+  app.querySelector('#soSignIn').addEventListener('click', () => renderAuth({ container: app, standalone: false, start: 'signin', onSignedIn: leave, onCancel: renderSignedOut }));
+}
+
 function boot() {
   document.documentElement.setAttribute('data-theme', getTheme());
   watchStorageFailures(); // first, so even onboarding saves are covered
@@ -210,7 +238,9 @@ function boot() {
     if (base === '/settings' && isOnboarded()) rerenderCurrentRoute();
   });
   const startOnboarding = () => renderOnboarding(() => renderShell());
-  if (isOnboarded()) {
+  if (iosApp && isOnboarded() && signedOut()) {
+    renderSignedOut();
+  } else if (isOnboarded()) {
     renderShell();
   } else if (authAvailable() && !authChoiceMade()) {
     // New visitor: offer an account, never require one.
@@ -226,4 +256,6 @@ function boot() {
   }
 }
 
-boot();
+// The app first puts back saved data if iOS cleared it, and reads the notification permission.
+if (iosApp) import('./native/setup.js').then(async (native) => { await native.prepare(); boot(); native.start(); });
+else boot();

@@ -5,6 +5,8 @@
 // Unmet doesn't use — so reminders there are effectively unavailable. The settings screen says so.
 import { habitsForDate, todayStr } from '../db.js';
 import { t } from '../i18n.js';
+import { iosApp } from './platform.js';
+import { nativePermission, askPermission, reschedule } from '../native/reminders.js';
 
 const SETTINGS_KEY = 'unmet_reminders'; // { enabled, lead } — per device, not exported
 const SENT_KEY = 'unmet_reminders_sent'; // { date, keys: [] } — so a reload never repeats one
@@ -23,6 +25,7 @@ export function isMobileBrowser() {
 }
 
 export function permissionState() {
+  if (iosApp) return nativePermission();
   if (!remindersSupported() || isMobileBrowser()) return 'unsupported';
   return Notification.permission; // 'default' | 'granted' | 'denied'
 }
@@ -47,10 +50,12 @@ export function saveReminderSettings(s) {
   } catch {
     // Not saved: reminders simply stay as they were.
   }
+  if (iosApp) reschedule(getReminderSettings());
 }
 
 // Asks the browser for permission (only ever from a user's tap). Returns the resulting state.
 export async function requestReminderPermission() {
+  if (iosApp) return askPermission();
   if (permissionState() === 'unsupported') return 'unsupported';
   if (Notification.permission !== 'default') return Notification.permission;
   try {
@@ -124,7 +129,7 @@ let timer = null;
 // Starts the once-a-minute check (browsers slow timers in background tabs; the 10-minute window
 // covers that). Safe to call more than once.
 export function startReminderLoop() {
-  if (timer || !remindersSupported()) return;
+  if (iosApp || timer || !remindersSupported()) return; // the app schedules real notifications instead
   const tick = () => { try { checkReminders(); } catch { /* never break the app over a reminder */ } };
   timer = setInterval(tick, 30000);
   document.addEventListener('visibilitychange', tick);

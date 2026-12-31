@@ -3,6 +3,8 @@
 import { t } from '../i18n.js';
 import { icon } from '../icons.js';
 import { brandMarkSvg } from '../lib/brand.js';
+import { iosApp } from '../lib/platform.js';
+import { MIN_AGE } from '../native/config.js';
 import { topControls, wireTopControls } from './onboarding.js';
 import {
   sendCode, verifyCode, normalizeEmail, normalizeCode, isValidEmail,
@@ -82,6 +84,7 @@ function draw(opts) {
         <label class="label-sm" for="authEmail">${t('authEmailLabel')}</label>
         <input class="field" id="authEmail" type="email" inputmode="email" autocomplete="email" autocapitalize="off" spellcheck="false"
           dir="ltr" value="${escapeAttr(state.email)}" required ${state.busy ? 'disabled' : ''} />
+        ${iosApp ? `<label class="consent-row"><input type="checkbox" id="authConsent" ${state.consent ? 'checked' : ''} ${state.busy ? 'disabled' : ''} /><span>${t('consentText', { age: MIN_AGE })}</span></label>` : ''}
         ${error}
         <button class="btn primary" type="submit" ${state.busy ? 'disabled' : ''}>${state.busy ? t('authSending') : t('authContinueEmail')}</button>
         <p class="auth-fine">${t('authEmailFine')}</p>
@@ -142,8 +145,14 @@ function draw(opts) {
       e.preventDefault();
       const email = normalizeEmail(input.value);
       state.email = email;
+      if (iosApp) state.consent = container.querySelector('#authConsent').checked;
       if (!isValidEmail(email)) {
         state.error = errorText('email_invalid');
+        rerender();
+        return;
+      }
+      if (iosApp && !state.consent) {
+        state.error = t('consentNeeded');
         rerender();
         return;
       }

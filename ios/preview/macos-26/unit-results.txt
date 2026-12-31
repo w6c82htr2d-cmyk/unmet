@@ -1,11 +1,8 @@
-47:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:71: error: -[AppTests.AppTests testAppleOffersBothPlans] : XCTAssertEqual failed: ("0") is not equal to ("2") - prices: []
-48:PRICES error: none []
-49:Test Case '-[AppTests.AppTests testAppleOffersBothPlans]' failed (2.048 seconds).
-94:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:39: error: -[AppTests.AppTests testBuyMonthly] : failed - timed out: two plans load
-121:Test Case '-[AppTests.AppTests testBuyMonthly]' failed (37.898 seconds).
-152:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' passed (3.156 seconds).
-165:/Users/runner/work/unmet/unmet/ios/App/AppTests/AppTests.swift:39: error: -[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase] : failed - timed out: plans load
-192:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' failed (25.196 seconds).
-194:	 Executed 4 tests, with 2 tests skipped and 3 failures (0 unexpected) in 68.298 (68.302) seconds
-196:	 Executed 4 tests, with 2 tests skipped and 3 failures (0 unexpected) in 68.298 (68.304) seconds
-198:	 Executed 4 tests, with 2 tests skipped and 3 failures (0 unexpected) in 68.298 (68.305) seconds
+41:PRICES error: none ["unmet_plus_yearly SAR 149.99", "unmet_plus_monthly SAR 21.99"]
+42:Test Case '-[AppTests.AppTests testAppleOffersBothPlans]' passed (2.426 seconds).
+127:Test Case '-[AppTests.AppTests testBuyMonthly]' passed (10.361 seconds).
+154:Test Case '-[AppTests.AppTests testDataSurvivesLosingWebStorage]' passed (3.631 seconds).
+244:Test Case '-[AppTests.AppTests testRestoreWithoutPurchaseAndFailedPurchase]' passed (1.597 seconds).
+246:	 Executed 4 tests, with 0 failures (0 unexpected) in 18.015 (18.020) seconds
+248:	 Executed 4 tests, with 0 failures (0 unexpected) in 18.015 (18.021) seconds
+250:	 Executed 4 tests, with 0 failures (0 unexpected) in 18.015 (18.023) seconds

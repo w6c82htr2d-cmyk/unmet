@@ -1,9 +1,6 @@
-162:/Users/runner/work/unmet/unmet/ios/App/AppUITests/AppUITests.swift:98: error: -[AppUITests.AppUITests testReminders] : XCTAssertTrue failed - Attributes: Application, 0x10a5788c0, pid: 1429, label: ' '
-405:Test Case '-[AppUITests.AppUITests testReminders]' failed (78.991 seconds).
-411:Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
-555:/Users/runner/work/unmet/unmet/ios/App/AppUITests/AppUITests.swift:60: error: -[AppUITests.AppUITests testWalkthrough] : XCTAssertTrue failed - Optional(Attributes: Application, 0x1093017c0, pid: 20883, label: 'Unmet'
-625:Test Case '-[AppUITests.AppUITests testWalkthrough]' failed (59.519 seconds).
-631:Restarting after unexpected exit, crash, or test timeout; summary will include totals from previous launches.
-637:	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.000) seconds
-639:	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.003) seconds
-641:	 Executed 0 tests, with 0 failures (0 unexpected) in 0.000 (0.004) seconds
+187:Test Case '-[AppUITests.AppUITests testReminders]' passed (77.226 seconds).
+295:PAY error: none, tapped Subscribe in Application 'com.apple.springboard'
+309:Test Case '-[AppUITests.AppUITests testWalkthrough]' passed (66.097 seconds).
+311:	 Executed 2 tests, with 0 failures (0 unexpected) in 143.324 (143.330) seconds
+313:	 Executed 2 tests, with 0 failures (0 unexpected) in 143.324 (143.331) seconds
+315:	 Executed 2 tests, with 0 failures (0 unexpected) in 143.324 (143.343) seconds
